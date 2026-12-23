@@ -1,0 +1,477 @@
+const express = require("express");
+const http = require("http");
+const { Server } = require("socket.io");
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server, { cors: { origin: "*" } });
+
+const PORT = process.env.PORT || 8000;
+app.use(express.static(__dirname));
+
+const players = new Map();
+const sessions = new Map(); // reconnectToken -> saved player data
+const structures = [];
+const resources = { wood: 0, stone: 0, plants: 0, berries: 0 };
+
+function terrainHeight(x, z) {
+  return Math.sin(x * 0.06) * 2 + Math.cos(z * 0.07) * 2 + Math.sin((x + z) * 0.035) * 1.5;
+}
+
+// Deterministic shared resource field, identical for everyone joining this server.
+const nodes = [];
+let seed = 9137;
+function random() {
+  seed = (seed * 1664525 + 1013904223) >>> 0;
+  return seed / 4294967296;
+}
+
+for (let i = 0; i < 165; i++) {
+  const x = (random() - 0.5) * 220;
+  const z = (random() - 0.5) * 220;
+  if (Math.hypot(x, z) < 9) continue; // Keep spawn area clear
+  const roll = random();
+  let kind = "tree";
+  let hp = 3;
+  if (roll < 0.48) {
+    kind = "tree";
+    hp = 3;
+  } else if (roll < 0.70) {
+    kind = "rock";
+    hp = 2;
+  } else if (roll < 0.86) {
+    kind = "plant";
+    hp = 1;
+  } else {
+    kind = "berry";
+    hp = 1;
+  }
+  nodes.push({
+    id: `node-${i}`,
+    kind,
+    x,
+    z,
+    hp,
+    maxHp: hp,
+    active: true,
+    respawnAt: 0
+  });
+}
+
+// Authoritative shared wildlife simulation
+const ANIMAL_KINDS = ["deer", "rabbit", "boar", "fox"];
+const animals = [];
+for (let i = 0; i < 32; i++) {
+  const x = (random() - 0.5) * 185;
+  const z = (random() - 0.5) * 185;
+  const kind = ANIMAL_KINDS[i % ANIMAL_KINDS.length];
+  animals.push({
+    id: `animal-${i}`,
+    kind,
+    x: Math.hypot(x, z) < 14 ? x + 20 : x,
+    z: Math.hypot(x, z) < 14 ? z + 20 : z,
+    yaw: random() * Math.PI * 2,
+    state: "idle", // idle | walk | run
+    speed: 0,
+    turnTimer: 1 + random() * 4,
+    stateTimer: 1 + random() * 3
+  });
+}
+
+function isBlockedForAnimal(x, z) {
+  if (Math.hypot(x, z) > 115) return true;
+  for (const n of nodes) {
+    if (!n.active) continue;
+    const r = n.kind === "tree" ? 1.2 : n.kind === "rock" ? 1.25 : 0.45;
+    if (Math.hypot(x - n.x, z - n.z) < r + 0.5) return true;
+  }
+  for (const s of structures) {
+    if (Math.abs(x - s.x) < 2.2 && Math.abs(z - s.z) < 1.6) return true;
+  }
+  return false;
+}
+
+// Simulate wildlife, survival stats, and resource respawns
+let lastTick = Date.now();
+let lastAnimalBroadcast = 0;
+let lastSurvivalTick = Date.now();
+
+setInterval(() => {
+  const now = Date.now();
+  const dt = Math.min((now - lastTick) / 1000, 0.1);
+  lastTick = now;
+
+  // 1. Resource respawning
+  for (const n of nodes) {
+    if (!n.active && n.respawnAt > 0 && now >= n.respawnAt) {
+      n.active = true;
+      n.hp = n.maxHp;
+      n.respawnAt = 0;
+      io.emit("nodeRespawned", {
+        id: n.id,
+        kind: n.kind,
+        x: n.x,
+        z: n.z,
+        hp: n.hp,
+        maxHp: n.maxHp,
+        active: true
+      });
+    }
+  }
+
+  // 2. Animal AI
+  const playerList = [...players.values()];
+  for (const a of animals) {
+    let nearest = null;
+    let nearestDist = 14;
+    for (const p of playerList) {
+      const d = Math.hypot(a.x - p.x, a.z - p.z);
+      if (d < nearestDist) {
+        nearestDist = d;
+        nearest = p;
+      }
+    }
+
+    if (nearest && (a.kind === "deer" || a.kind === "rabbit" || a.kind === "fox")) {
+      // Flee from nearby players
+      a.state = "run";
+      a.yaw = Math.atan2(a.x - nearest.x, a.z - nearest.z);
+      a.speed = a.kind === "rabbit" ? 4.4 : a.kind === "deer" ? 4.8 : 4.0;
+    } else if (nearest && a.kind === "boar" && nearestDist < 8) {
+      // Boars run away or trot sharply around close players
+      a.state = "run";
+      a.yaw = Math.atan2(a.x - nearest.x, a.z - nearest.z) + 0.4;
+      a.speed = 3.8;
+    } else {
+      a.stateTimer -= dt;
+      if (a.stateTimer <= 0) {
+        const roll = Math.random();
+        if (roll < 0.35) {
+          a.state = "idle";
+          a.speed = 0;
+          a.stateTimer = 1.8 + Math.random() * 2.5;
+        } else {
+          a.state = "walk";
+          a.speed = a.kind === "rabbit" ? 1.8 : 1.3 + Math.random() * 0.6;
+          a.yaw = Math.random() * Math.PI * 2;
+          a.stateTimer = 2.5 + Math.random() * 4.5;
+        }
+      }
+      a.turnTimer -= dt;
+      if (a.turnTimer <= 0 && a.state === "walk") {
+        a.yaw += (Math.random() - 0.5) * 1.4;
+        a.turnTimer = 2 + Math.random() * 3;
+      }
+    }
+
+    if (a.speed > 0) {
+      const nx = a.x + Math.sin(a.yaw) * a.speed * dt;
+      const nz = a.z + Math.cos(a.yaw) * a.speed * dt;
+      if (!isBlockedForAnimal(nx, nz)) {
+        a.x = nx;
+        a.z = nz;
+      } else {
+        a.yaw += Math.PI * 0.65 + (Math.random() - 0.5) * 0.5;
+      }
+    }
+  }
+
+  if (now - lastAnimalBroadcast >= 100) {
+    lastAnimalBroadcast = now;
+    io.emit(
+      "animalsUpdate",
+      animals.map(a => ({
+        id: a.id,
+        x: Number(a.x.toFixed(2)),
+        z: Number(a.z.toFixed(2)),
+        yaw: Number(a.yaw.toFixed(2)),
+        state: a.state
+      }))
+    );
+  }
+
+  // 3. Survival hunger & campfire recovery every 2 seconds
+  if (now - lastSurvivalTick >= 2000) {
+    lastSurvivalTick = now;
+    for (const p of playerList) {
+      let changed = false;
+      const nearFire = structures.some(
+        s => s.kind === "campfire" && Math.hypot(s.x - p.x, s.z - p.z) < 6.5
+      );
+      if (p.hunger > 0) {
+        p.hunger = Math.max(0, p.hunger - (p.running ? 1.5 : 0.8));
+        changed = true;
+      }
+      if (p.hunger <= 0 && p.health > 0) {
+        p.health = Math.max(0, p.health - 2.5);
+        changed = true;
+      } else if (nearFire && p.health < 100 && p.hunger > 20) {
+        p.health = Math.min(100, p.health + 2);
+        changed = true;
+      }
+      if (changed) {
+        io.to(p.id).emit("survivalUpdate", {
+          health: Math.round(p.health),
+          hunger: Math.round(p.hunger),
+          tools: p.tools
+        });
+      }
+    }
+  }
+}, 50);
+
+function publicPlayer(p) {
+  return {
+    id: p.id,
+    name: p.name,
+    x: p.x,
+    y: p.y,
+    z: p.z,
+    yaw: p.yaw,
+    pitch: p.pitch,
+    color: p.color,
+    health: Math.round(p.health),
+    running: !!p.running
+  };
+}
+
+function snapshot() {
+  return {
+    players: [...players.values()].map(publicPlayer),
+    nodes: nodes.map(n => ({
+      id: n.id,
+      kind: n.kind,
+      x: n.x,
+      z: n.z,
+      hp: n.hp,
+      maxHp: n.maxHp,
+      active: n.active
+    })),
+    structures: structures.slice(),
+    animals: animals.map(a => ({
+      id: a.id,
+      kind: a.kind,
+      x: a.x,
+      z: a.z,
+      yaw: a.yaw,
+      state: a.state
+    })),
+    resources: { ...resources }
+  };
+}
+
+function safeText(value, max) {
+  return String(value ?? "").replace(/[<>]/g, "").trim().slice(0, max);
+}
+
+function sendNotice(socket, message) {
+  socket.emit("notice", message);
+}
+
+const COSTS = {
+  shelter: { wood: 12, plants: 4, stone: 0, type: "structure" },
+  campfire: { wood: 5, plants: 0, stone: 6, type: "structure" },
+  chest: { wood: 8, plants: 0, stone: 0, type: "structure" },
+  axe: { wood: 4, stone: 3, plants: 0, type: "tool" },
+  pickaxe: { wood: 4, stone: 5, plants: 0, type: "tool" }
+};
+
+io.on("connection", socket => {
+  socket.on("join", data => {
+    if (players.has(socket.id)) return;
+    const name = safeText(data && data.name, 18) || "Survivor";
+    const token = safeText(data && data.token, 64) || `tok-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    const colors = [0x4d91d1, 0xd17a4d, 0x8b65c9, 0x4eaa78, 0xc5a13b, 0xc45d82];
+
+    const saved = sessions.get(token);
+    const p = {
+      id: socket.id,
+      token,
+      name,
+      x: saved ? saved.x : (Math.random() - 0.5) * 8,
+      y: 0,
+      z: saved ? saved.z : (Math.random() - 0.5) * 8,
+      yaw: saved ? saved.yaw : 0,
+      pitch: 0,
+      color: saved ? saved.color : colors[Math.floor(Math.random() * colors.length)],
+      health: saved ? saved.health : 100,
+      hunger: saved ? saved.hunger : 100,
+      tools: saved ? { ...saved.tools } : { axe: false, pickaxe: false },
+      running: false
+    };
+
+    players.set(socket.id, p);
+    socket.emit("welcome", {
+      id: socket.id,
+      token,
+      me: {
+        x: p.x,
+        y: p.y,
+        z: p.z,
+        yaw: p.yaw,
+        health: Math.round(p.health),
+        hunger: Math.round(p.hunger),
+        tools: p.tools
+      },
+      state: snapshot()
+    });
+    socket.broadcast.emit("playerJoined", publicPlayer(p));
+    io.emit("playerCount", players.size);
+  });
+
+  socket.on("move", data => {
+    const p = players.get(socket.id);
+    if (!p || !data) return;
+    const x = Number(data.x), z = Number(data.z), y = Number(data.y);
+    const yaw = Number(data.yaw), pitch = Number(data.pitch);
+    if (![x, z, y, yaw, pitch].every(Number.isFinite)) return;
+    p.x = Math.max(-122, Math.min(122, x));
+    p.z = Math.max(-122, Math.min(122, z));
+    p.y = Math.max(0, Math.min(14, y));
+    p.yaw = yaw;
+    p.pitch = Math.max(-1.45, Math.min(1.45, pitch));
+    p.running = !!data.running;
+    socket.broadcast.emit("playerMoved", publicPlayer(p));
+  });
+
+  socket.on("gather", id => {
+    const p = players.get(socket.id);
+    if (!p) return;
+    const node = nodes.find(n => n.id === id && n.active);
+    if (!node) return;
+    if (Math.hypot(node.x - p.x, node.z - p.z) > 7.5) {
+      sendNotice(socket, "Move closer to gather that resource.");
+      return;
+    }
+
+    const damage =
+      (node.kind === "tree" && p.tools.axe) || (node.kind === "rock" && p.tools.pickaxe) ? 2 : 1;
+    node.hp -= damage;
+
+    if (node.hp > 0) {
+      io.emit("nodeDamaged", { id: node.id, hp: node.hp, maxHp: node.maxHp, kind: node.kind });
+      socket.emit("gatherProgress", { hp: node.hp, kind: node.kind });
+      return;
+    }
+
+    node.active = false;
+    node.respawnAt = Date.now() + 45000; // Respawn in 45 seconds
+    let label = "plants";
+    if (node.kind === "tree") {
+      resources.wood += p.tools.axe ? 4 : 3;
+      label = "wood";
+    } else if (node.kind === "rock") {
+      resources.stone += p.tools.pickaxe ? 3 : 2;
+      label = "stone";
+    } else if (node.kind === "berry") {
+      resources.berries += 3;
+      label = "berries";
+    } else {
+      resources.plants += 2;
+      label = "plants";
+    }
+
+    io.emit("nodeChanged", { id: node.id, kind: node.kind, resources: { ...resources } });
+    io.emit("notice", `${p.name} gathered ${label}.`);
+  });
+
+  socket.on("eatBerry", () => {
+    const p = players.get(socket.id);
+    if (!p) return;
+    if (resources.berries < 1) {
+      sendNotice(socket, "No shared berries left! Gather berry bushes.");
+      return;
+    }
+    if (p.hunger >= 100 && p.health >= 100) {
+      sendNotice(socket, "You are already full.");
+      return;
+    }
+    resources.berries -= 1;
+    p.hunger = Math.min(100, p.hunger + 22);
+    p.health = Math.min(100, p.health + 12);
+    io.emit("resourcesUpdate", { ...resources });
+    socket.emit("survivalUpdate", {
+      health: Math.round(p.health),
+      hunger: Math.round(p.hunger),
+      tools: p.tools
+    });
+    sendNotice(socket, "Ate a berry! +22 Hunger, +12 Health");
+  });
+
+  socket.on("build", data => {
+    const p = players.get(socket.id);
+    if (!p || !data) return;
+    const kind = safeText(data.kind, 20);
+    const cost = COSTS[kind];
+    if (!cost) return;
+
+    if (cost.type === "tool" && p.tools[kind]) {
+      sendNotice(socket, `You already crafted the ${kind}!`);
+      return;
+    }
+
+    if (resources.wood < cost.wood || resources.stone < cost.stone || resources.plants < cost.plants) {
+      sendNotice(socket, "Not enough shared resources yet.");
+      return;
+    }
+
+    resources.wood -= cost.wood;
+    resources.stone -= cost.stone;
+    resources.plants -= cost.plants;
+
+    if (cost.type === "tool") {
+      p.tools[kind] = true;
+      io.emit("resourcesUpdate", { ...resources });
+      socket.emit("survivalUpdate", {
+        health: Math.round(p.health),
+        hunger: Math.round(p.hunger),
+        tools: p.tools
+      });
+      io.emit("notice", `${p.name} crafted a ${kind}!`);
+      return;
+    }
+
+    const yaw = Number.isFinite(Number(data.yaw)) ? Number(data.yaw) : p.yaw;
+    const bx = Math.max(-118, Math.min(118, p.x - Math.sin(yaw) * 4));
+    const bz = Math.max(-118, Math.min(118, p.z - Math.cos(yaw) * 4));
+    const structure = {
+      id: `build-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      kind,
+      owner: p.name,
+      x: bx,
+      z: bz,
+      yaw
+    };
+    structures.push(structure);
+    io.emit("structureBuilt", { structure, resources: { ...resources } });
+  });
+
+  socket.on("chat", message => {
+    const p = players.get(socket.id);
+    const text = safeText(message, 180);
+    if (!p || !text) return;
+    io.emit("chat", { name: p.name, text });
+  });
+
+  socket.on("disconnect", () => {
+    const p = players.get(socket.id);
+    if (!p) return;
+    sessions.set(p.token, {
+      x: p.x,
+      z: p.z,
+      yaw: p.yaw,
+      color: p.color,
+      health: p.health,
+      hunger: p.hunger,
+      tools: p.tools
+    });
+    players.delete(socket.id);
+    io.emit("playerLeft", { id: socket.id, name: p.name });
+    io.emit("playerCount", players.size);
+  });
+});
+
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(`Survival World server running on port ${PORT}`);
+  console.log(`On this computer: http://localhost:${PORT}`);
+});
