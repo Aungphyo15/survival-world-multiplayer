@@ -3,33 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Survival World 3D Multiplayer</title>
+<title>Survival World 3D Multiplayer v3.0</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;overflow:hidden;background:#91bad1;color:white;font-family:Arial,sans-serif;user-select:none;-webkit-user-select:none}
 canvas{display:block;touch-action:none}
 button,input{font:inherit}
-button{border:0;border-radius:8px;padding:9px 13px;background:#367e4b;color:white;font-weight:bold;cursor:pointer}
+button{border:0;border-radius:8px;padding:8px 12px;background:#367e4b;color:white;font-weight:bold;cursor:pointer}
 button:disabled{opacity:.4}
 #login{position:fixed;inset:0;z-index:5;display:grid;place-content:center;text-align:center;background:linear-gradient(#102b32bb,#081a20ee);padding:20px}
 #login h1{font-size:clamp(30px,6vw,60px);margin:0 0 10px}
 #login input{padding:12px;border-radius:8px;border:1px solid #aaa;margin:12px 0;color:#222}
 #hud{position:fixed;inset:0;pointer-events:none;display:none}
-#top{position:absolute;top:12px;left:12px;background:#101b20d9;padding:10px 13px;border-radius:9px;line-height:1.6;font-size:13px;min-width:170px}
-.barwrap{background:#0008;border-radius:5px;height:10px;width:130px;overflow:hidden;display:inline-block;vertical-align:middle;margin-left:4px}
-.barfill{height:100%;transition:width .2s}
+#top{position:absolute;top:12px;left:12px;background:#101b20d9;padding:10px 13px;border-radius:9px;line-height:1.6;font-size:13px;min-width:185px}
+#timebox{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#101b20d9;padding:7px 16px;border-radius:20px;font-weight:bold;font-size:14px;letter-spacing:.5px}
+.barwrap{background:#0008;border-radius:5px;height:9px;width:118px;overflow:hidden;display:inline-block;vertical-align:middle;margin-left:4px}
+.barfill{height:100%;transition:width .15s}
 #hpbar{background:#e04f4f;width:100%}
 #hungerbar{background:#e09a3c;width:100%}
-#tools{position:absolute;right:12px;top:12px;display:flex;gap:7px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end;max-width:50vw}
-#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:25px;text-shadow:0 1px 4px black}
-#bottom{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:#111b;padding:8px 13px;border-radius:8px;font-size:12px;white-space:nowrap}
-#notice{position:absolute;top:22%;left:50%;transform:translateX(-50%);font-weight:bold;text-shadow:0 2px 5px black;text-align:center;font-size:16px}
-#chat{display:none;position:fixed;left:12px;bottom:56px;width:min(330px,90vw);z-index:4;pointer-events:auto}
-#chatlog{height:110px;overflow:auto;background:#101820aa;padding:7px;border-radius:7px;font-size:12px;text-shadow:0 1px 2px black}
+#staminabar{background:#4ec5f1;width:100%}
+#tools{position:absolute;right:12px;top:12px;display:flex;gap:6px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end;max-width:44vw}
+#hotbar{position:absolute;bottom:48px;left:50%;transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto}
+#hotbar button{background:#101b20cc;border:2px solid #ffffff44;font-size:12px;padding:6px 10px}
+#hotbar button.active{border-color:#70d6ff;background:#245a39ee}
+#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:24px;text-shadow:0 1px 4px black}
+#bottom{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#111b;padding:6px 12px;border-radius:8px;font-size:11px;white-space:nowrap}
+#notice{position:absolute;top:22%;left:50%;transform:translateX(-50%);font-weight:bold;text-shadow:0 2px 5px black;text-align:center;font-size:15px}
+#chat{display:none;position:fixed;left:12px;bottom:56px;width:min(320px,88vw);z-index:4;pointer-events:auto}
+#chatlog{height:105px;overflow:auto;background:#101820aa;padding:7px;border-radius:7px;font-size:12px;text-shadow:0 1px 2px black}
 #chatrow{display:flex;gap:5px;margin-top:5px}
-#chatinput{min-width:0;flex:1;padding:8px;border:0;border-radius:6px;background:#fffffff0;color:#222}
+#chatinput{min-width:0;flex:1;padding:7px;border:0;border-radius:6px;background:#fffffff0;color:#222}
 #craft{position:fixed;z-index:6;display:none;inset:0;background:#07151bdc;place-items:center;pointer-events:auto}
-#craftbox{width:min(460px,94vw);max-height:85vh;overflow:auto;background:#e8d5ad;color:#392c1d;padding:20px;border:5px solid #947044;border-radius:12px}
+#craftbox{width:min(500px,94vw);max-height:85vh;overflow:auto;background:#e8d5ad;color:#392c1d;padding:20px;border:5px solid #947044;border-radius:12px}
 #craftbox h2{text-align:center;margin-top:0}
 #recipes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .recipe{padding:10px;background:#fff3d6;border-radius:8px;text-align:center}
@@ -39,17 +44,17 @@ button:disabled{opacity:.4}
 #joy{position:absolute;bottom:30px;left:20px;width:120px;height:120px;border:2px solid #ffffff99;border-radius:50%;background:#ffffff25;pointer-events:auto;touch-action:none}
 #knob{position:absolute;left:36px;top:36px;width:44px;height:44px;border-radius:50%;background:#ffffffbb}
 #mobbtns{position:absolute;right:18px;bottom:28px;display:grid;grid-template-columns:1fr 1fr;gap:10px;pointer-events:auto}
-#mobbtns button{width:64px;height:64px;border-radius:50%;padding:0;font-size:20px;touch-action:none;background:#245a39dd;border:2px solid #ffffff66}
+#mobbtns button{width:62px;height:62px;border-radius:50%;padding:0;font-size:20px;touch-action:none;background:#245a39dd;border:2px solid #ffffff66}
 </style>
 </head>
 <body>
 <div id="login">
   <h1>🌲 SURVIVAL WORLD</h1>
-  <p>Real-time multiplayer wilderness</p>
+  <p>Version 3.0 · Real-time multiplayer wilderness</p>
   <input id="name" maxlength="18" placeholder="Your player name" value="Survivor">
   <button id="join">JOIN WORLD</button>
   <p id="connection">Connecting to server…</p>
-  <small>PC: WASD + mouse · Shift run · E gather · B eat berry · C craft · T chat · Space jump</small>
+  <small>PC: WASD · Shift run · E gather/door · B eat · V 1P/3P · 1/2/3 tool · C craft · T chat · Space jump</small>
 </div>
 
 <div id="hud">
@@ -57,18 +62,25 @@ button:disabled{opacity:.4}
     🌐 <span id="status">Connected</span> · 👥 <span id="count">1</span><br>
     ❤️ <div class="barwrap"><div id="hpbar" class="barfill"></div></div> <span id="hpval">100</span><br>
     🍖 <div class="barwrap"><div id="hungerbar" class="barfill"></div></div> <span id="hungerval">100</span><br>
-    🪵 Wood: <span id="wood">0</span> · 🪨 Stone: <span id="stone">0</span><br>
-    🌿 Plants: <span id="plants">0</span> · 🫐 Berries: <span id="berries">0</span><br>
-    🦌 Wildlife: <span id="animalCount">0</span> · <span id="toolbadge">Hands</span>
+    ⚡ <div class="barwrap"><div id="staminabar" class="barfill"></div></div> <span id="staminaval">100</span><br>
+    🪵 <span id="wood">0</span> · 🪨 <span id="stone">0</span> · 🌿 <span id="plants">0</span> · 🫐 <span id="berries">0</span><br>
+    🦌 <span id="animalCount">0</span> · 🧟 <span id="zombieCount">0</span>
   </div>
+  <div id="timebox">☀️ DAY · 45s</div>
   <div id="tools">
+    <button id="cambtn">👁️ 1P</button>
     <button id="eatbtn">🫐 Eat (B)</button>
     <button id="craftbtn">🔨 Craft (C)</button>
-    <button id="lockbtn">🖱️ Lock mouse</button>
+    <button id="lockbtn">🖱️ Lock</button>
+  </div>
+  <div id="hotbar">
+    <button id="slot-none" class="active">1 ✋ Hands</button>
+    <button id="slot-axe" disabled>2 🪓 Axe</button>
+    <button id="slot-pickaxe" disabled>3 ⛏️ Pick</button>
   </div>
   <div id="cross">+</div>
   <div id="notice"></div>
-  <div id="bottom">WASD move · Shift run · Mouse look · E gather · B eat · C craft · T chat · ESC unlock</div>
+  <div id="bottom">WASD move · Shift run · E gather/door · B eat · V 1P/3P · 1/2/3 tool · C craft · T chat · Space jump</div>
 </div>
 
 <div id="chat">
@@ -82,7 +94,7 @@ button:disabled{opacity:.4}
 <div id="craft">
   <div id="craftbox">
     <h2>🔨 Shared Crafting</h2>
-    <p style="font-size:13px;text-align:center">Resources are shared by everyone in this world.</p>
+    <p style="font-size:13px;text-align:center">Resources and buildings are shared and saved automatically.</p>
     <div id="recipes"></div>
     <button id="closecraft" style="width:100%;margin-top:10px;background:#795331">Close</button>
   </div>
@@ -91,7 +103,7 @@ button:disabled{opacity:.4}
 <div id="mobile">
   <div id="joy"><div id="knob"></div></div>
   <div id="mobbtns">
-    <button id="mgather">🪓</button>
+    <button id="mgather">E</button>
     <button id="mjump">⬆️</button>
     <button id="meat">🫐</button>
     <button id="mcraft">🔨</button>
@@ -106,16 +118,36 @@ const socket = io({ autoConnect: true });
 const $ = id => document.getElementById(id);
 const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 
-let myId = null, joined = false, craftOpen = false;
+let myId = null, joined = false, craftOpen = false, thirdPerson = false;
 let myToken = localStorage.getItem('sw_token') || '';
-let myHealth = 100, myHunger = 100, myTools = { axe: false, pickaxe: false };
+let myHealth = 100, myHunger = 100, myStamina = 100, myTools = { axe: false, pickaxe: false }, equipped = 'none';
+let timeState = { phase: 'DAY', remaining: 45, cycleElapsed: 0 };
+let lastPhase = 'DAY';
+
+// Web Audio zombie night warning sound
+function playNightWarning() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(140, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(75, ctx.currentTime + 0.9);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.0);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 1.0);
+  } catch (e) {}
+}
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9bc9e8);
-scene.fog = new THREE.Fog(0x9bc9e8, 70, 185);
+scene.fog = new THREE.Fog(0x9bc9e8, 65, 180);
 
-const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 300);
+const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.08, 320);
 camera.rotation.order = 'YXZ';
+scene.add(camera);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(innerWidth, innerHeight);
@@ -131,14 +163,32 @@ const sun = new THREE.DirectionalLight(0xffe7c5, 2.2);
 sun.position.set(-40, 70, -30);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
-sun.shadow.camera.near = 10;
-sun.shadow.camera.far = 200;
+sun.shadow.camera.near = 10; sun.shadow.camera.far = 200;
 const dCam = 75;
-sun.shadow.camera.left = -dCam;
-sun.shadow.camera.right = dCam;
-sun.shadow.camera.top = dCam;
-sun.shadow.camera.bottom = -dCam;
+sun.shadow.camera.left = -dCam; sun.shadow.camera.right = dCam;
+sun.shadow.camera.top = dCam; sun.shadow.camera.bottom = -dCam;
 scene.add(sun);
+
+// Moon and Starfield for night sky
+const moon = new THREE.Mesh(
+  new THREE.SphereGeometry(5, 14, 14),
+  new THREE.MeshBasicMaterial({ color: 0xf4f0d8 })
+);
+moon.position.set(80, 95, -90);
+moon.visible = false;
+scene.add(moon);
+
+const starGeo = new THREE.BufferGeometry();
+const starPos = [];
+for (let i = 0; i < 350; i++) {
+  const theta = Math.random() * Math.PI * 2;
+  const phi = Math.random() * Math.PI * 0.45;
+  const r = 210;
+  starPos.push(Math.cos(theta) * Math.sin(phi) * r, Math.cos(phi) * r + 15, Math.sin(theta) * Math.sin(phi) * r);
+}
+starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 1.4, transparent: true, opacity: 0 }));
+scene.add(stars);
 
 const mat = (color, roughness = 0.92) => new THREE.MeshStandardMaterial({ color, roughness });
 function height(x, z) {
@@ -154,58 +204,127 @@ const ground = new THREE.Mesh(groundGeo, mat(0x527a3e));
 ground.receiveShadow = true;
 scene.add(ground);
 
-const resourceMeshes = new Map();
-const remotePlayers = new Map();
-const buildings = new Map();
-const animals = new Map();
-const falling = [];
-const leafParticles = [];
-const shakes = [];
-const campfires = [];
+// Local player avatar (shown only in 3rd-person view)
+function makePlayer(p) {
+  const g = new THREE.Group();
+  const shirt = mat(p.color || 0x477cbd), skin = mat(0xc99a72), pants = mat(0x303b4b);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1, 0.38), shirt);
+  body.position.y = 1.05; g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.29, 12, 10), skin);
+  head.position.y = 1.75; g.add(head);
+  const legs = [], arms = [];
+  for (const x of [-0.2, 0.2]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.65, 0.23), pants);
+    leg.position.set(x, 0.32, 0); g.add(leg); legs.push(leg);
+  }
+  for (const x of [-0.48, 0.48]) {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.7, 0.2), shirt);
+    arm.position.set(x, 1.12, 0); g.add(arm); arms.push(arm);
+  }
+  if (p.name) {
+    const label = document.createElement('canvas'); label.width = 256; label.height = 48;
+    const ctx = label.getContext('2d');
+    ctx.font = 'bold 28px Arial'; ctx.textAlign = 'center';
+    ctx.fillStyle = 'white'; ctx.strokeStyle = '#18221b'; ctx.lineWidth = 5;
+    ctx.strokeText(p.name, 128, 33); ctx.fillText(p.name, 128, 33);
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(label), transparent: true, depthTest: false }));
+    sprite.position.y = 2.4; sprite.scale.set(2.5, 0.48, 1); g.add(sprite);
+  }
+  g.position.set(p.x || 0, height(p.x || 0, p.z || 0) + (p.y || 0), p.z || 0);
+  scene.add(g);
+  return {
+    group: g, legs, arms, name: p.name || '', walk: 0,
+    targetX: p.x || 0, targetY: p.y || 0, targetZ: p.z || 0, targetYaw: p.yaw || 0,
+    running: !!p.running, climbing: !!p.climbing
+  };
+}
+
+const myAvatar = makePlayer({ name: '', x: 0, y: 0, z: 0, color: 0x3a6fa8 });
+myAvatar.group.visible = false;
+
+// First-person animated hands, arms, and equipped tool
+const vmGroup = new THREE.Group();
+const skinMat = mat(0xd2a47d, 0.8), sleeveMat = mat(0x3a6fa8, 0.9);
+const leftArm = new THREE.Group(), rightArm = new THREE.Group();
+const armGeo = new THREE.BoxGeometry(0.14, 0.14, 0.42);
+const handGeo = new THREE.BoxGeometry(0.15, 0.15, 0.16);
+
+const lSleeve = new THREE.Mesh(armGeo, sleeveMat); lSleeve.position.set(0, 0, -0.1);
+const lHand = new THREE.Mesh(handGeo, skinMat); lHand.position.set(0, 0, -0.34);
+leftArm.add(lSleeve, lHand); leftArm.position.set(-0.34, -0.30, -0.38);
+
+const rSleeve = new THREE.Mesh(armGeo, sleeveMat); rSleeve.position.set(0, 0, -0.1);
+const rHand = new THREE.Mesh(handGeo, skinMat); rHand.position.set(0, 0, -0.34);
+rightArm.add(rSleeve, rHand); rightArm.position.set(0.34, -0.30, -0.38);
+
+const axeMesh = new THREE.Group();
+const axeHandle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.42, 0.05), mat(0x704825)); axeHandle.position.set(0, 0.14, -0.34);
+const axeBlade = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.18, 0.22), mat(0x9aa0a6, 0.5)); axeBlade.position.set(0, 0.28, -0.44);
+axeMesh.add(axeHandle, axeBlade); axeMesh.visible = false; rightArm.add(axeMesh);
+
+const pickMesh = new THREE.Group();
+const pickHandle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.42, 0.05), mat(0x704825)); pickHandle.position.set(0, 0.14, -0.34);
+const pickHead = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 0.34), mat(0x889098, 0.5)); pickHead.position.set(0, 0.32, -0.38);
+pickMesh.add(pickHandle, pickHead); pickMesh.visible = false; rightArm.add(pickMesh);
+
+vmGroup.add(leftArm, rightArm);
+camera.add(vmGroup);
+
+let swingTimer = 0;
+function updateToolVisuals() {
+  axeMesh.visible = equipped === 'axe' && myTools.axe;
+  pickMesh.visible = equipped === 'pickaxe' && myTools.pickaxe;
+  $('slot-none').classList.toggle('active', equipped === 'none');
+  $('slot-axe').classList.toggle('active', equipped === 'axe');
+  $('slot-pickaxe').classList.toggle('active', equipped === 'pickaxe');
+  $('slot-axe').disabled = !myTools.axe;
+  $('slot-pickaxe').disabled = !myTools.pickaxe;
+}
+function equipTool(name) {
+  if (name === 'axe' && !myTools.axe) return;
+  if (name === 'pickaxe' && !myTools.pickaxe) return;
+  equipped = name; updateToolVisuals();
+}
+function toggleCamera() {
+  thirdPerson = !thirdPerson;
+  vmGroup.visible = !thirdPerson;
+  myAvatar.group.visible = thirdPerson;
+  $('cambtn').textContent = thirdPerson ? '👁️ 3P' : '👁️ 1P';
+}
+$('slot-none').onclick = () => equipTool('none');
+$('slot-axe').onclick = () => equipTool('axe');
+$('slot-pickaxe').onclick = () => equipTool('pickaxe');
+$('cambtn').onclick = toggleCamera;
+
+const resourceMeshes = new Map(), remotePlayers = new Map(), buildings = new Map();
+const animals = new Map(), zombies = new Map();
+const falling = [], leafParticles = [], shakes = [], campfires = [];
 
 const me = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
-camera.position.set(0, 1.7, 0);
 
 function makeNode(n) {
   if (resourceMeshes.has(n.id)) return;
-  const g = new THREE.Group();
-  g.userData = { kind: n.kind, id: n.id, baseY: height(n.x, n.z) };
+  const g = new THREE.Group(); g.userData = { kind: n.kind, id: n.id };
   if (n.kind === 'tree') {
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.48, 4.6, 8), mat(0x65442c));
-    trunk.position.y = 2.3;
-    g.add(trunk);
-    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(2.1, 1), mat(0x34713b));
-    crown.position.y = 5.1;
-    g.add(crown);
-    const crown2 = new THREE.Mesh(new THREE.IcosahedronGeometry(1.45, 1), mat(0x438747));
-    crown2.position.set(0.7, 5.7, 0.2);
-    g.add(crown2);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.48, 4.6, 8), mat(0x65442c)); trunk.position.y = 2.3; g.add(trunk);
+    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(2.1, 1), mat(0x34713b)); crown.position.y = 5.1; g.add(crown);
+    const crown2 = new THREE.Mesh(new THREE.IcosahedronGeometry(1.45, 1), mat(0x438747)); crown2.position.set(0.7, 5.7, 0.2); g.add(crown2);
   } else if (n.kind === 'rock') {
-    const m = new THREE.Mesh(new THREE.DodecahedronGeometry(1.1, 1), mat(0x777b7a));
-    m.position.y = 0.7;
-    g.add(m);
+    const m = new THREE.Mesh(new THREE.DodecahedronGeometry(1.1, 1), mat(0x777b7a)); m.position.y = 0.7; g.add(m);
   } else if (n.kind === 'berry') {
-    const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, 1), mat(0x2f6b36));
-    bush.position.y = 0.55;
-    g.add(bush);
+    const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, 1), mat(0x2f6b36)); bush.position.y = 0.55; g.add(bush);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
       const b = new THREE.Mesh(new THREE.SphereGeometry(0.11, 7, 6), mat(0xc92c46));
-      b.position.set(Math.cos(a) * 0.55, 0.65 + (i % 2) * 0.2, Math.sin(a) * 0.55);
-      g.add(b);
+      b.position.set(Math.cos(a) * 0.55, 0.65 + (i % 2) * 0.2, Math.sin(a) * 0.55); g.add(b);
     }
   } else {
-    const m = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.1, 6), mat(0x6c9b48));
-    m.position.y = 0.55;
-    g.add(m);
-    const flower = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), mat(0xd8c95c));
-    flower.position.y = 1.05;
-    g.add(flower);
+    const m = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.1, 6), mat(0x6c9b48)); m.position.y = 0.55; g.add(m);
+    const flower = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), mat(0xd8c95c)); flower.position.y = 1.05; g.add(flower);
   }
   g.position.set(n.x, height(n.x, n.z), n.z);
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  scene.add(g);
-  resourceMeshes.set(n.id, g);
+  scene.add(g); resourceMeshes.set(n.id, g);
 }
 
 function spawnLeaves(x, y, z, color = 0x438747, count = 10) {
@@ -213,127 +332,102 @@ function spawnLeaves(x, y, z, color = 0x438747, count = 10) {
     const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.05, 0.18), mat(color));
     leaf.position.set(x + (Math.random() - 0.5) * 1.4, y + Math.random() * 1.2, z + (Math.random() - 0.5) * 1.4);
     scene.add(leaf);
-    leafParticles.push({
-      mesh: leaf,
-      vx: (Math.random() - 0.5) * 1.8,
-      vy: 1.2 + Math.random() * 1.5,
-      vz: (Math.random() - 0.5) * 1.8,
-      life: 1.2 + Math.random() * 0.8
-    });
+    leafParticles.push({ mesh: leaf, vx: (Math.random() - 0.5) * 1.8, vy: 1.2 + Math.random() * 1.5, vz: (Math.random() - 0.5) * 1.8, life: 1.2 + Math.random() * 0.8 });
   }
 }
 
-function makePlayer(p) {
-  const g = new THREE.Group();
-  const shirt = mat(p.color || 0x477cbd), skin = mat(0xc99a72), pants = mat(0x303b4b);
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1, 0.38), shirt);
-  body.position.y = 1.05;
-  g.add(body);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.29, 12, 10), skin);
-  head.position.y = 1.75;
-  g.add(head);
-  const legs = [], arms = [];
-  for (const x of [-0.2, 0.2]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.65, 0.23), pants);
-    leg.position.set(x, 0.32, 0);
-    g.add(leg);
-    legs.push(leg);
-  }
-  for (const x of [-0.48, 0.48]) {
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.7, 0.2), shirt);
-    arm.position.set(x, 1.12, 0);
-    g.add(arm);
-    arms.push(arm);
-  }
-  const label = document.createElement('canvas');
-  label.width = 256; label.height = 48;
-  const ctx = label.getContext('2d');
-  ctx.font = 'bold 28px Arial'; ctx.textAlign = 'center';
-  ctx.fillStyle = 'white'; ctx.strokeStyle = '#18221b'; ctx.lineWidth = 5;
-  ctx.strokeText(p.name, 128, 33); ctx.fillText(p.name, 128, 33);
-  const tex = new THREE.CanvasTexture(label);
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-  sprite.position.y = 2.4; sprite.scale.set(2.5, 0.48, 1);
-  g.add(sprite);
-  g.position.set(p.x, height(p.x, p.z) + (p.y || 0), p.z);
-  scene.add(g);
-  return {
-    group: g, legs, arms, name: p.name, walk: 0,
-    targetX: p.x, targetY: p.y || 0, targetZ: p.z, targetYaw: p.yaw || 0, running: !!p.running
-  };
-}
-
-function addRemote(p) {
-  if (p.id === myId) return;
-  if (!remotePlayers.has(p.id)) remotePlayers.set(p.id, makePlayer(p));
-}
+function addRemote(p) { if (p.id !== myId && !remotePlayers.has(p.id)) remotePlayers.set(p.id, makePlayer(p)); }
 function updateRemote(p) {
   if (p.id === myId) return;
-  let r = remotePlayers.get(p.id);
-  if (!r) { addRemote(p); r = remotePlayers.get(p.id); }
-  if (!r) return;
+  let r = remotePlayers.get(p.id); if (!r) { addRemote(p); r = remotePlayers.get(p.id); } if (!r) return;
   r.targetX = p.x; r.targetY = p.y || 0; r.targetZ = p.z;
-  r.targetYaw = p.yaw || 0; r.running = !!p.running;
+  r.targetYaw = p.yaw || 0; r.running = !!p.running; r.climbing = !!p.climbing;
 }
 
 function makeBuilding(b) {
   if (buildings.has(b.id)) return;
-  const group = new THREE.Group(), wood = mat(0x79512e), stone = mat(0x777b77);
+  const group = new THREE.Group();
+  const wood = mat(0x79512e), darkWood = mat(0x52351c), stone = mat(0x777b77);
+  let doorPivot = null;
+
   if (b.kind === 'shelter') {
-    for (const x of [-1.5, 1.5]) {
-      for (const z of [-0.7, 0.7]) {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.2, 0.2), wood);
-        post.position.set(x, 1.1, z); group.add(post);
-      }
+    for (const x of [-1.5, 1.5]) for (const z of [-0.9, 0.9]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.3, 0.24), wood); post.position.set(x, 1.15, z); group.add(post);
     }
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.2, 2), wood);
-    roof.position.y = 2.3; group.add(roof);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.24, 2.4), wood); roof.position.y = 2.35; group.add(roof);
+    for (const lx of [-0.4, 0.4]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.55, 0.1), darkWood); rail.position.set(lx, 1.25, 1.22); group.add(rail);
+    }
+    for (let ry = 0.3; ry <= 2.3; ry += 0.4) {
+      const rung = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.08, 0.08), wood); rung.position.set(0, ry, 1.22); group.add(rung);
+    }
+  } else if (b.kind === 'watchtower') {
+    for (const x of [-1.2, 1.2]) for (const z of [-1.2, 1.2]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.8, 0.24), darkWood); post.position.set(x, 2.4, z); group.add(post);
+    }
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.24, 2.9), wood); deck.position.y = 4.6; group.add(deck);
+    const railF = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.85, 0.12), wood); railF.position.set(0, 5.1, -1.4); group.add(railF);
+    const railL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, 2.9), wood); railL.position.set(-1.4, 5.1, 0); group.add(railL);
+    const railR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, 2.9), wood); railR.position.set(1.4, 5.1, 0); group.add(railR);
+    for (const lx of [-0.38, 0.38]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 4.8, 0.1), darkWood); rail.position.set(lx, 2.4, 1.48); group.add(rail);
+    }
+    for (let ry = 0.35; ry <= 4.55; ry += 0.42) {
+      const rung = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.08, 0.08), wood); rung.position.set(0, ry, 1.48); group.add(rung);
+    }
+  } else if (b.kind === 'platform') {
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.24, 3.5), wood); floor.position.y = 0.12; group.add(floor);
+  } else if (b.kind === 'wall') {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(3.5, 2.6, 0.35), wood); wall.position.y = 1.3; group.add(wall);
+  } else if (b.kind === 'window') {
+    const bottom = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.95, 0.35), wood); bottom.position.y = 0.475; group.add(bottom);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.65, 0.35), wood); top.position.y = 2.275; group.add(top);
+    const left = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.0, 0.35), wood); left.position.set(-1.32, 1.45, 0); group.add(left);
+    const right = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.0, 0.35), wood); right.position.set(1.32, 1.45, 0); group.add(right);
+  } else if (b.kind === 'doorframe') {
+    const leftPost = new THREE.Mesh(new THREE.BoxGeometry(0.85, 2.6, 0.35), wood); leftPost.position.set(-1.32, 1.3, 0); group.add(leftPost);
+    const rightPost = new THREE.Mesh(new THREE.BoxGeometry(0.85, 2.6, 0.35), wood); rightPost.position.set(1.32, 1.3, 0); group.add(rightPost);
+    const topBeam = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.55, 0.35), wood); topBeam.position.set(0, 2.32, 0); group.add(topBeam);
+  } else if (b.kind === 'door') {
+    doorPivot = new THREE.Group(); doorPivot.position.set(-0.9, 0, 0);
+    const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.2, 0.18), darkWood); doorMesh.position.set(0.9, 1.1, 0);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), mat(0xd8b95a, 0.4)); knob.position.set(1.55, 1.05, 0.14);
+    doorPivot.add(doorMesh, knob); doorPivot.rotation.y = b.open ? Math.PI * 0.48 : 0; group.add(doorPivot);
   } else if (b.kind === 'chest') {
-    const box = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.8, 0.9), wood);
-    box.position.y = 0.4; group.add(box);
-    const lid = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.18, 0.95), mat(0x9a713f));
-    lid.position.y = 0.9; group.add(lid);
-  } else {
+    const box = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.8, 0.9), wood); box.position.y = 0.4; group.add(box);
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.18, 0.95), mat(0x9a713f)); lid.position.y = 0.9; group.add(lid);
+  } else if (b.kind === 'campfire') {
     for (let i = 0; i < 7; i++) {
       const s = new THREE.Mesh(new THREE.DodecahedronGeometry(0.25), stone);
-      const a = (i / 7) * Math.PI * 2;
-      s.position.set(Math.cos(a) * 0.6, 0.2, Math.sin(a) * 0.6); group.add(s);
+      const a = (i / 7) * Math.PI * 2; s.position.set(Math.cos(a) * 0.6, 0.2, Math.sin(a) * 0.6); group.add(s);
     }
-    const fire = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.85, 7), new THREE.MeshBasicMaterial({ color: 0xff7620 }));
-    fire.position.y = 0.65; group.add(fire);
-    const glow = new THREE.PointLight(0xff8a30, 2.2, 12);
-    glow.position.y = 1.0; group.add(glow);
+    const fire = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.85, 7), new THREE.MeshBasicMaterial({ color: 0xff7620 })); fire.position.y = 0.65; group.add(fire);
+    const glow = new THREE.PointLight(0xff8a30, 2.6, 15); glow.position.y = 1.0; group.add(glow);
     campfires.push({ fire, glow, phase: Math.random() * 6 });
   }
+
   group.position.set(b.x, height(b.x, b.z), b.z);
   group.rotation.y = b.yaw || 0;
   group.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   scene.add(group);
-  buildings.set(b.id, group);
+  buildings.set(b.id, { group, data: { ...b }, doorPivot });
 }
 
-// Server-synchronized animals
 function makeAnimal(a) {
   if (animals.has(a.id)) return;
   const g = new THREE.Group();
   const colors = { deer: 0x987044, rabbit: 0xd8d0bd, boar: 0x514034, fox: 0xc66c32 };
   const fur = mat(colors[a.kind] || 0x987044);
   const scale = a.kind === 'rabbit' ? 0.65 : a.kind === 'deer' ? 1.1 : 0.9;
-  const body = new THREE.Mesh(new THREE.BoxGeometry(a.kind === 'deer' ? 1.05 : 0.85, 0.55, 0.42), fur);
-  body.position.y = 0.65; g.add(body);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 10, 8), fur);
-  head.position.set(0.48, 0.92, 0); g.add(head);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(a.kind === 'deer' ? 1.05 : 0.85, 0.55, 0.42), fur); body.position.y = 0.65; g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 10, 8), fur); head.position.set(0.48, 0.92, 0); g.add(head);
   const legs = [];
-  for (const sx of [-0.28, 0.28]) {
-    for (const sz of [-0.14, 0.14]) {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.48, 0.12), fur);
-      leg.position.set(sx, 0.28, sz); g.add(leg); legs.push(leg);
-    }
+  for (const sx of [-0.28, 0.28]) for (const sz of [-0.14, 0.14]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.48, 0.12), fur); leg.position.set(sx, 0.28, sz); g.add(leg); legs.push(leg);
   }
   if (a.kind === 'deer') {
     for (const zside of [-0.1, 0.1]) {
-      const antler = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.045, 0.45, 5), mat(0x493524));
-      antler.position.set(0.48, 1.25, zside); g.add(antler);
+      const antler = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.045, 0.45, 5), mat(0x493524)); antler.position.set(0.48, 1.25, zside); g.add(antler);
     }
   }
   if (a.kind === 'rabbit') {
@@ -341,125 +435,106 @@ function makeAnimal(a) {
     e1.position.set(0.42, 1.2, -0.1); e2.position.set(0.42, 1.2, 0.1); g.add(e1, e2);
   }
   if (a.kind === 'fox') {
-    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.55, 7), fur);
-    tail.rotation.z = Math.PI / 2; tail.position.set(-0.55, 0.7, 0); g.add(tail);
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.55, 7), fur); tail.rotation.z = Math.PI / 2; tail.position.set(-0.55, 0.7, 0); g.add(tail);
   }
-  g.scale.setScalar(scale);
-  g.position.set(a.x, height(a.x, a.z), a.z);
-  g.rotation.y = a.yaw || 0;
-  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
-  scene.add(g);
-  animals.set(a.id, {
-    group: g, legs, kind: a.kind, state: a.state || 'idle',
-    targetX: a.x, targetZ: a.z, targetYaw: a.yaw || 0, phase: Math.random() * 6
-  });
+  g.scale.setScalar(scale); g.position.set(a.x, height(a.x, a.z), a.z); g.rotation.y = a.yaw || 0;
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(g);
+  animals.set(a.id, { group: g, legs, kind: a.kind, state: a.state || 'idle', targetX: a.x, targetZ: a.z, targetYaw: a.yaw || 0, phase: Math.random() * 6 });
 }
 
-// Decorative grass swaying in the wind
+function makeZombie(z) {
+  if (zombies.has(z.id)) return;
+  const g = new THREE.Group();
+  const bodyMat = mat(0x4f7c54), clothesMat = mat(0x3b4856);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.95, 0.36), clothesMat); body.position.y = 1.05; g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), bodyMat); head.position.y = 1.75; g.add(head);
+  const legs = [], arms = [];
+  for (const x of [-0.2, 0.2]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.65, 0.22), clothesMat); leg.position.set(x, 0.32, 0); g.add(leg); legs.push(leg);
+  }
+  for (const x of [-0.46, 0.46]) {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.68, 0.19), bodyMat); arm.position.set(x, 1.25, 0.25); arm.rotation.x = -Math.PI * 0.42; g.add(arm); arms.push(arm);
+  }
+  g.position.set(z.x, height(z.x, z.z), z.z); g.rotation.y = z.yaw || 0;
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(g);
+  zombies.set(z.id, { group: g, legs, arms, state: z.state || 'walk', targetX: z.x, targetZ: z.z, targetYaw: z.yaw || 0, phase: Math.random() * 6 });
+}
+
+function clearZombies() { for (const z of zombies.values()) scene.remove(z.group); zombies.clear(); $('zombieCount').textContent = 0; }
+
 const grass = [];
-for (let i = 0; i < 180; i++) {
+for (let i = 0; i < 160; i++) {
   const x = (Math.random() - 0.5) * 215, z = (Math.random() - 0.5) * 215;
   if (Math.hypot(x, z) < 7) continue;
   const g = new THREE.Group();
   for (let j = 0; j < 3; j++) {
     const blade = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.65, 4), mat(0x6d9946));
-    blade.position.set((j - 1) * 0.13, 0.3, 0);
-    blade.rotation.z = (j - 1) * 0.22;
-    g.add(blade);
+    blade.position.set((j - 1) * 0.13, 0.3, 0); blade.rotation.z = (j - 1) * 0.22; g.add(blade);
   }
-  g.position.set(x, height(x, z), z);
-  scene.add(g);
-  grass.push({ g, phase: Math.random() * 6 });
+  g.position.set(x, height(x, z), z); scene.add(g); grass.push({ g, phase: Math.random() * 6 });
 }
 
 function applyResources(r) {
-  $('wood').textContent = r.wood;
-  $('stone').textContent = r.stone;
-  $('plants').textContent = r.plants;
-  $('berries').textContent = r.berries || 0;
+  $('wood').textContent = r.wood; $('stone').textContent = r.stone;
+  $('plants').textContent = r.plants; $('berries').textContent = r.berries || 0;
 }
-
 function applySurvival(s) {
-  myHealth = s.health;
-  myHunger = s.hunger;
+  myHealth = s.health; myHunger = s.hunger;
   if (s.tools) myTools = s.tools;
-  $('hpval').textContent = myHealth;
-  $('hpbar').style.width = `${myHealth}%`;
-  $('hungerval').textContent = myHunger;
-  $('hungerbar').style.width = `${myHunger}%`;
-  const t = [];
-  if (myTools.axe) t.push('Axe');
-  if (myTools.pickaxe) t.push('Pickaxe');
-  $('toolbadge').textContent = t.length ? t.join(' + ') : 'Hands';
+  if (s.equipped) equipped = s.equipped;
+  $('hpval').textContent = myHealth; $('hpbar').style.width = `${myHealth}%`;
+  $('hungerval').textContent = myHunger; $('hungerbar').style.width = `${myHunger}%`;
+  updateToolVisuals();
 }
-
+function applyTime(t) {
+  if (t.phase === 'NIGHT' && lastPhase === 'DAY' && joined) playNightWarning();
+  lastPhase = t.phase;
+  timeState = t;
+  $('timebox').textContent = t.phase === 'NIGHT' ? `🌙 NIGHT · ${t.remaining}s` : `☀️ DAY · ${t.remaining}s`;
+}
 function applySnapshot(s) {
   for (const p of s.players) addRemote(p);
   for (const n of s.nodes) if (n.active) makeNode(n);
   for (const b of s.structures) makeBuilding(b);
   for (const a of (s.animals || [])) makeAnimal(a);
-  $('animalCount').textContent = animals.size;
-  applyResources(s.resources);
+  clearZombies(); for (const z of (s.zombies || [])) makeZombie(z);
+  $('animalCount').textContent = animals.size; $('zombieCount').textContent = zombies.size;
+  applyResources(s.resources); if (s.time) applyTime(s.time);
   $('count').textContent = s.players.length;
 }
-
 function notice(t) {
-  $('notice').textContent = t;
-  clearTimeout(notice.timer);
+  $('notice').textContent = t; clearTimeout(notice.timer);
   notice.timer = setTimeout(() => $('notice').textContent = '', 2400);
 }
 
-socket.on('connect', () => {
-  $('connection').textContent = 'Server connected. Enter a name and join.';
-  $('status').textContent = 'Online';
-});
-socket.on('disconnect', () => {
-  $('status').textContent = 'Disconnected';
-  $('connection').textContent = 'Disconnected — trying to reconnect…';
-});
+socket.on('connect', () => { $('connection').textContent = 'Server connected. Enter a name and join.'; $('status').textContent = 'Online'; });
+socket.on('disconnect', () => { $('status').textContent = 'Disconnected'; $('connection').textContent = 'Disconnected — trying to reconnect…'; });
 socket.on('welcome', d => {
   myId = d.id;
   if (d.token) { myToken = d.token; localStorage.setItem('sw_token', myToken); }
-  if (d.me) {
-    me.x = d.me.x; me.z = d.me.z; me.yaw = d.me.yaw || 0;
-    applySurvival(d.me);
-  }
-  joined = true;
-  applySnapshot(d.state);
-  $('login').style.display = 'none';
-  $('hud').style.display = 'block';
-  $('chat').style.display = 'block';
+  if (d.me) { me.x = d.me.x; me.z = d.me.z; me.yaw = d.me.yaw || 0; applySurvival(d.me); }
+  joined = true; applySnapshot(d.state);
+  $('login').style.display = 'none'; $('hud').style.display = 'block'; $('chat').style.display = 'block';
   if (isTouch) $('mobile').style.display = 'block';
   $('status').textContent = 'Online';
 });
 socket.on('playerJoined', p => { addRemote(p); notice(p.name + ' joined the world'); });
 socket.on('playerMoved', updateRemote);
-socket.on('playerLeft', p => {
-  const r = remotePlayers.get(p.id);
-  if (r) { scene.remove(r.group); remotePlayers.delete(p.id); }
-  notice(p.name + ' left the world');
-});
+socket.on('playerLeft', p => { const r = remotePlayers.get(p.id); if (r) { scene.remove(r.group); remotePlayers.delete(p.id); } notice(p.name + ' left the world'); });
 socket.on('playerCount', n => $('count').textContent = n);
 socket.on('resourcesUpdate', applyResources);
 socket.on('survivalUpdate', applySurvival);
+socket.on('respawned', d => { me.x = d.x; me.y = d.y; me.z = d.z; applySurvival(d); });
+socket.on('timeUpdate', applyTime);
 
-socket.on('animalsUpdate', list => {
-  for (const data of list) {
-    const a = animals.get(data.id);
-    if (!a) continue;
-    a.targetX = data.x;
-    a.targetZ = data.z;
-    a.targetYaw = data.yaw;
-    a.state = data.state;
-  }
-});
+socket.on('animalsUpdate', list => { for (const d of list) { const a = animals.get(d.id); if (a) { a.targetX = d.x; a.targetZ = d.z; a.targetYaw = d.yaw; a.state = d.state; } } });
+socket.on('zombiesSpawned', list => { clearZombies(); for (const z of list) makeZombie(z); $('zombieCount').textContent = zombies.size; });
+socket.on('zombiesUpdate', list => { for (const d of list) { const z = zombies.get(d.id); if (z) { z.targetX = d.x; z.targetZ = d.z; z.targetYaw = d.yaw; z.state = d.state; } } });
+socket.on('zombiesCleared', clearZombies);
 
 socket.on('nodeDamaged', d => {
   const m = resourceMeshes.get(d.id);
-  if (m) {
-    shakes.push({ group: m, t: 0.25 });
-    if (d.kind === 'tree') spawnLeaves(m.position.x, m.position.y + 4.5, m.position.z, 0x438747, 6);
-  }
+  if (m) { shakes.push({ group: m, t: 0.25 }); if (d.kind === 'tree') spawnLeaves(m.position.x, m.position.y + 4.5, m.position.z, 0x438747, 6); }
 });
 socket.on('nodeChanged', d => {
   const m = resourceMeshes.get(d.id);
@@ -471,172 +546,181 @@ socket.on('nodeChanged', d => {
   applyResources(d.resources);
 });
 socket.on('nodeRespawned', n => makeNode(n));
-
-socket.on('structureBuilt', d => {
-  makeBuilding(d.structure);
-  applyResources(d.resources);
-  notice(d.structure.owner + ' built ' + d.structure.kind);
-});
+socket.on('structureBuilt', d => { makeBuilding(d.structure); applyResources(d.resources); notice(d.structure.owner + ' built ' + d.structure.kind); });
+socket.on('doorToggled', d => { const b = buildings.get(d.id); if (b) b.data.open = d.open; });
 socket.on('notice', notice);
 socket.on('gatherProgress', d => notice('Keep gathering! ' + d.hp + ' hit(s) left'));
 socket.on('chat', m => {
-  const line = document.createElement('div');
-  line.textContent = `${m.name}: ${m.text}`;
-  $('chatlog').appendChild(line);
-  $('chatlog').scrollTop = $('chatlog').scrollHeight;
+  const line = document.createElement('div'); line.textContent = `${m.name}: ${m.text}`;
+  $('chatlog').appendChild(line); $('chatlog').scrollTop = $('chatlog').scrollHeight;
 });
 
 $('join').onclick = () => {
-  if (!socket.connected) {
-    $('connection').textContent = 'Cannot reach the multiplayer server.';
-    return;
-  }
+  if (!socket.connected) { $('connection').textContent = 'Cannot reach the multiplayer server.'; return; }
   socket.emit('join', { name: $('name').value, token: myToken });
 };
 
 const recipes = [
-  ['shelter', '🏕️ Shelter', '12 wood + 4 plants'],
+  ['shelter', '🏕️ Shelter + Ladder', '12 wood + 4 plants'],
+  ['watchtower', '🗼 Watchtower', '14 wood + 4 stone'],
+  ['platform', '🪵 Floor / Roof', '6 wood'],
+  ['wall', '🧱 Wooden Wall', '6 wood'],
+  ['window', '🪟 Wooden Window', '5 wood'],
+  ['doorframe', '🚪 Door Frame', '5 wood'],
+  ['door', '🚪 Wooden Door', '4 wood + 1 stone'],
   ['campfire', '🔥 Campfire', '5 wood + 6 stone'],
-  ['chest', '📦 Chest', '8 wood'],
-  ['axe', '🪓 Stone Axe', '4 wood + 3 stone (2x chop)'],
-  ['pickaxe', '⛏️ Pickaxe', '4 wood + 5 stone (2x mine)']
+  ['chest', '📦 Storage Chest', '8 wood'],
+  ['axe', '🪓 Stone Axe', '4 wood + 3 stone'],
+  ['pickaxe', '⛏️ Pickaxe', '4 wood + 5 stone']
 ];
 function showCraft() {
   $('recipes').innerHTML = '';
   for (const [kind, title, cost] of recipes) {
-    const card = document.createElement('div');
-    card.className = 'recipe';
+    const card = document.createElement('div'); card.className = 'recipe';
     const h = document.createElement('b'); h.textContent = title;
     const small = document.createElement('small'); small.textContent = cost;
     const btn = document.createElement('button');
     const owned = (kind === 'axe' && myTools.axe) || (kind === 'pickaxe' && myTools.pickaxe);
-    btn.textContent = owned ? 'CRAFTED' : 'CRAFT';
-    btn.disabled = owned;
+    btn.textContent = owned ? 'CRAFTED' : 'CRAFT'; btn.disabled = owned;
     btn.onclick = () => socket.emit('build', { kind, yaw: me.yaw });
-    card.append(h, small, btn);
-    $('recipes').append(card);
+    card.append(h, small, btn); $('recipes').append(card);
   }
-  $('craft').style.display = 'grid';
-  craftOpen = true;
+  $('craft').style.display = 'grid'; craftOpen = true;
   if (document.pointerLockElement) document.exitPointerLock();
 }
-function closeCraft() {
-  $('craft').style.display = 'none';
-  craftOpen = false;
-}
-$('craftbtn').onclick = showCraft;
-$('mcraft').onclick = showCraft;
-$('closecraft').onclick = closeCraft;
-$('eatbtn').onclick = () => socket.emit('eatBerry');
-$('meat').onclick = () => socket.emit('eatBerry');
+function closeCraft() { $('craft').style.display = 'none'; craftOpen = false; }
+$('craftbtn').onclick = showCraft; $('mcraft').onclick = showCraft; $('closecraft').onclick = closeCraft;
+$('eatbtn').onclick = () => socket.emit('eatBerry'); $('meat').onclick = () => socket.emit('eatBerry');
 
 $('send').onclick = sendChat;
-$('chatinput').addEventListener('keydown', e => {
-  if (e.key === 'Enter') { sendChat(); $('chatinput').blur(); }
-});
-function sendChat() {
-  const v = $('chatinput').value.trim();
-  if (v) { socket.emit('chat', v); $('chatinput').value = ''; }
-}
+$('chatinput').addEventListener('keydown', e => { if (e.key === 'Enter') { sendChat(); $('chatinput').blur(); } });
+function sendChat() { const v = $('chatinput').value.trim(); if (v) { socket.emit('chat', v); $('chatinput').value = ''; } }
 
-const keys = {};
-let joyX = 0, joyY = 0, jump = false;
+const keys = {}; let joyX = 0, joyY = 0, jump = false;
 document.addEventListener('keydown', e => {
   if (e.target === $('chatinput')) return;
   keys[e.code] = true;
   if (e.code === 'KeyC' && joined) craftOpen ? closeCraft() : showCraft();
-  if (e.code === 'KeyT' && joined) {
-    e.preventDefault();
-    if (document.pointerLockElement) document.exitPointerLock();
-    $('chatinput').focus();
-  }
-  if (e.code === 'KeyE') gather();
+  if (e.code === 'KeyT' && joined) { e.preventDefault(); if (document.pointerLockElement) document.exitPointerLock(); $('chatinput').focus(); }
+  if (e.code === 'KeyE') interact();
   if (e.code === 'KeyB' && joined) socket.emit('eatBerry');
+  if (e.code === 'KeyV' && joined) toggleCamera();
+  if (e.code === 'Digit1') equipTool('none');
+  if (e.code === 'Digit2') equipTool('axe');
+  if (e.code === 'Digit3') equipTool('pickaxe');
 });
 document.addEventListener('keyup', e => keys[e.code] = false);
 
-function gather() {
+function interact() {
   if (!joined || craftOpen) return;
+  swingTimer = 0.25;
+  let bestDoor = null, doorDist = 5.0;
+  for (const [id, b] of buildings) {
+    if (b.data.kind !== 'door') continue;
+    const d = Math.hypot(b.data.x - me.x, b.data.z - me.z);
+    if (d < doorDist) { doorDist = d; bestDoor = id; }
+  }
+  if (bestDoor) { socket.emit('toggleDoor', bestDoor); return; }
+
   let best = null, dist = 6.5;
   for (const [id, g] of resourceMeshes) {
     const d = Math.hypot(g.position.x - me.x, g.position.z - me.z);
     if (d < dist) { dist = d; best = id; }
   }
   if (best) socket.emit('gather', best);
-  else notice('Move closer to a tree, rock, plant or berry bush.');
+  else notice('Move closer to a tree, rock, berry bush, plant or door.');
 }
-$('mgather').addEventListener('pointerdown', e => { e.preventDefault(); gather(); });
+$('mgather').addEventListener('pointerdown', e => { e.preventDefault(); interact(); });
 
-const joy = $('joy'), knob = $('knob');
-let joyId = null;
+const joy = $('joy'), knob = $('knob'); let joyId = null;
 function joyMove(e) {
   const r = joy.getBoundingClientRect();
   const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
   const len = Math.hypot(dx, dy), m = 38, k = len > m ? m / len : 1;
   joyX = dx * k / m; joyY = dy * k / m;
-  knob.style.left = (36 + dx * k) + 'px';
-  knob.style.top = (36 + dy * k) + 'px';
+  knob.style.left = (36 + dx * k) + 'px'; knob.style.top = (36 + dy * k) + 'px';
 }
 joy.addEventListener('pointerdown', e => { joyId = e.pointerId; joy.setPointerCapture(joyId); joyMove(e); });
 joy.addEventListener('pointermove', e => { if (e.pointerId === joyId) joyMove(e); });
 function joyEnd() { joyId = null; joyX = joyY = 0; knob.style.left = '36px'; knob.style.top = '36px'; }
-joy.addEventListener('pointerup', joyEnd);
-joy.addEventListener('pointercancel', joyEnd);
-
+joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd);
 $('mjump').addEventListener('pointerdown', e => { e.preventDefault(); jump = true; });
 $('mjump').addEventListener('pointerup', () => jump = false);
 $('mjump').addEventListener('pointercancel', () => jump = false);
 
 let lookId = null, lastX = 0, lastY = 0;
-renderer.domElement.addEventListener('pointerdown', e => {
-  if (!joined || !isTouch || e.clientX < innerWidth * 0.38) return;
-  lookId = e.pointerId; lastX = e.clientX; lastY = e.clientY;
-});
+renderer.domElement.addEventListener('pointerdown', e => { if (!joined || !isTouch || e.clientX < innerWidth * 0.38) return; lookId = e.pointerId; lastX = e.clientX; lastY = e.clientY; });
 renderer.domElement.addEventListener('pointermove', e => {
   if (e.pointerId !== lookId) return;
-  me.yaw -= (e.clientX - lastX) * 0.0045;
-  me.pitch -= (e.clientY - lastY) * 0.0045;
-  me.pitch = THREE.MathUtils.clamp(me.pitch, -1.4, 1.4);
-  lastX = e.clientX; lastY = e.clientY;
+  me.yaw -= (e.clientX - lastX) * 0.0045; me.pitch -= (e.clientY - lastY) * 0.0045;
+  me.pitch = THREE.MathUtils.clamp(me.pitch, -1.4, 1.4); lastX = e.clientX; lastY = e.clientY;
 });
 renderer.domElement.addEventListener('pointerup', () => lookId = null);
 renderer.domElement.addEventListener('pointercancel', () => lookId = null);
 
-$('lockbtn').onclick = () => {
-  if (document.pointerLockElement) document.exitPointerLock();
-  else renderer.domElement.requestPointerLock();
-};
+$('lockbtn').onclick = () => { if (document.pointerLockElement) document.exitPointerLock(); else renderer.domElement.requestPointerLock(); };
 renderer.domElement.addEventListener('click', () => {
-  if (joined && !isTouch && !craftOpen && document.activeElement !== $('chatinput') && !document.pointerLockElement) {
-    renderer.domElement.requestPointerLock();
-  }
+  if (joined && !isTouch && !craftOpen && document.activeElement !== $('chatinput') && !document.pointerLockElement) renderer.domElement.requestPointerLock();
 });
 document.addEventListener('mousemove', e => {
   if (!document.pointerLockElement || craftOpen) return;
-  me.yaw -= e.movementX * 0.002;
-  me.pitch -= e.movementY * 0.002;
+  me.yaw -= e.movementX * 0.002; me.pitch -= e.movementY * 0.002;
   me.pitch = THREE.MathUtils.clamp(me.pitch, -1.4, 1.4);
 });
 
 const PLAYER_RADIUS = 0.48;
-function blocked(x, z) {
+function toLocal(wx, wz, b) {
+  const dx = wx - b.x, dz = wz - b.z;
+  const c = Math.cos(-(b.yaw || 0)), s = Math.sin(-(b.yaw || 0));
+  return { x: dx * c - dz * s, z: dx * s + dz * c };
+}
+function getFloorHeight(x, z, curY) {
+  let maxH = 0;
+  for (const { data: b } of buildings.values()) {
+    const l = toLocal(x, z, b);
+    if (b.kind === 'shelter' && Math.abs(l.x) <= 1.85 && Math.abs(l.z) <= 1.25 && curY >= 2.05) maxH = Math.max(maxH, 2.47);
+    if (b.kind === 'watchtower' && Math.abs(l.x) <= 1.5 && Math.abs(l.z) <= 1.5 && curY >= 4.2) maxH = Math.max(maxH, 4.72);
+    if (b.kind === 'platform' && Math.abs(l.x) <= 1.8 && Math.abs(l.z) <= 1.8 && curY >= 0.0) maxH = Math.max(maxH, 0.24);
+  }
+  return maxH;
+}
+function getLadderMaxHeight(x, z) {
+  for (const { data: b } of buildings.values()) {
+    const l = toLocal(x, z, b);
+    if (b.kind === 'shelter' && Math.abs(l.x) < 0.7 && l.z > 0.8 && l.z < 1.75) return 2.6;
+    if (b.kind === 'watchtower' && Math.abs(l.x) < 0.7 && l.z > 1.0 && l.z < 2.05) return 4.9;
+  }
+  return 0;
+}
+function blocked(x, z, curY) {
   for (const g of resourceMeshes.values()) {
     const dx = x - g.position.x, dz = z - g.position.z;
-    const r = g.userData.kind === 'tree' ? 0.95 : g.userData.kind === 'rock' ? 1.05 : g.userData.kind === 'berry' ? 0.65 : 0.3;
+    const r = g.userData.kind === 'tree' ? 0.9 : g.userData.kind === 'rock' ? 1.05 : g.userData.kind === 'berry' ? 0.6 : 0.28;
     if (dx * dx + dz * dz < (PLAYER_RADIUS + r) * (PLAYER_RADIUS + r)) return true;
   }
-  for (const g of buildings.values()) {
-    const dx = Math.abs(x - g.position.x), dz = Math.abs(z - g.position.z);
-    if (dx < 1.95 && dz < 1.25) return true;
+  for (const { data: b } of buildings.values()) {
+    const l = toLocal(x, z, b);
+    if ((b.kind === 'wall' || b.kind === 'window') && curY < 2.4) {
+      if (Math.abs(l.x) < 1.75 + PLAYER_RADIUS && Math.abs(l.z) < 0.22 + PLAYER_RADIUS) return true;
+    } else if (b.kind === 'doorframe' && curY < 2.4) {
+      if (Math.abs(l.z) < 0.22 + PLAYER_RADIUS && Math.abs(l.x) > 0.78 && Math.abs(l.x) < 1.8 + PLAYER_RADIUS) return true;
+    } else if (b.kind === 'door' && !b.open && curY < 2.2) {
+      if (Math.abs(l.x) < 0.92 + PLAYER_RADIUS && Math.abs(l.z) < 0.16 + PLAYER_RADIUS) return true;
+    } else if (b.kind === 'chest' && curY < 0.9) {
+      if (Math.abs(l.x) < 0.62 + PLAYER_RADIUS && Math.abs(l.z) < 0.48 + PLAYER_RADIUS) return true;
+    } else if (b.kind === 'shelter' && curY < 2.0) {
+      for (const px of [-1.5, 1.5]) for (const pz of [-0.9, 0.9]) if (Math.hypot(l.x - px, l.z - pz) < 0.2 + PLAYER_RADIUS) return true;
+    } else if (b.kind === 'watchtower' && curY < 4.2) {
+      for (const px of [-1.2, 1.2]) for (const pz of [-1.2, 1.2]) if (Math.hypot(l.x - px, l.z - pz) < 0.22 + PLAYER_RADIUS) return true;
+    }
   }
   return false;
 }
-
 function tryMove(dx, dz) {
   const nx = THREE.MathUtils.clamp(me.x + dx, -122, 122);
   const nz = THREE.MathUtils.clamp(me.z + dz, -122, 122);
-  if (!blocked(nx, me.z)) me.x = nx;
-  if (!blocked(me.x, nz)) me.z = nz;
+  if (!blocked(nx, me.z, me.y)) me.x = nx;
+  if (!blocked(me.x, nz, me.y)) me.z = nz;
 }
 
 let lastSend = 0, vertical = 0, jumpWasDown = false;
@@ -647,125 +731,126 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const now = performance.now(), t = now * 0.001;
 
+  let moving = false, running = false, climbing = false;
   if (joined && !craftOpen && document.activeElement !== $('chatinput')) {
     const forward = new THREE.Vector3(-Math.sin(me.yaw), 0, -Math.cos(me.yaw));
     const right = new THREE.Vector3(Math.cos(me.yaw), 0, -Math.sin(me.yaw));
     const dir = new THREE.Vector3();
-    if (keys.KeyW) dir.add(forward);
-    if (keys.KeyS) dir.sub(forward);
-    if (keys.KeyD) dir.add(right);
-    if (keys.KeyA) dir.sub(right);
-    dir.addScaledVector(forward, -joyY);
-    dir.addScaledVector(right, joyX);
+    if (keys.KeyW) dir.add(forward); if (keys.KeyS) dir.sub(forward);
+    if (keys.KeyD) dir.add(right); if (keys.KeyA) dir.sub(right);
+    dir.addScaledVector(forward, -joyY); dir.addScaledVector(right, joyX);
 
-    const running = !!(keys.ShiftLeft || keys.ShiftRight);
+    const wantsRun = !!(keys.ShiftLeft || keys.ShiftRight);
+    running = wantsRun && dir.lengthSq() > 0 && myStamina > 2;
+    if (running) myStamina = Math.max(0, myStamina - 22 * dt);
+    else myStamina = Math.min(100, myStamina + 14 * dt);
+    $('staminaval').textContent = Math.round(myStamina);
+    $('staminabar').style.width = `${myStamina}%`;
+
     const speed = running ? 7.8 : 5.0;
-    if (dir.lengthSq() > 0) {
-      dir.normalize();
-      tryMove(dir.x * speed * dt, dir.z * speed * dt);
+    if (dir.lengthSq() > 0) { moving = true; dir.normalize(); tryMove(dir.x * speed * dt, dir.z * speed * dt); }
+
+    const ladderMax = getLadderMaxHeight(me.x, me.z);
+    const climbUp = !!(keys.KeyW || joyY < -0.3 || keys.Space || jump);
+    if (ladderMax > 0 && climbUp) {
+      climbing = true; me.y = Math.min(ladderMax, me.y + 4.0 * dt); vertical = 0;
+    } else {
+      const floorY = getFloorHeight(me.x, me.z, me.y);
+      const jumpDown = !!(keys.Space || jump);
+      if (jumpDown && !jumpWasDown && me.y <= floorY + 0.05 && myStamina >= 10) {
+        vertical = 6.2; myStamina = Math.max(0, myStamina - 10);
+      }
+      jumpWasDown = jumpDown;
+      vertical -= 16 * dt; me.y += vertical * dt;
+      if (me.y < floorY) { me.y = floorY; vertical = 0; }
     }
 
-    const jumpDown = !!(keys.Space || jump);
-    if (jumpDown && !jumpWasDown && me.y <= 0.001) vertical = 6.2;
-    jumpWasDown = jumpDown;
-    vertical -= 16 * dt;
-    me.y += vertical * dt;
-    if (me.y < 0) { me.y = 0; vertical = 0; }
-
-    camera.position.set(me.x, height(me.x, me.z) + 1.65 + me.y, me.z);
-    camera.rotation.set(me.pitch, me.yaw, 0);
+    const headY = height(me.x, me.z) + 1.65 + me.y;
+    if (thirdPerson) {
+      myAvatar.group.position.set(me.x, height(me.x, me.z) + me.y, me.z);
+      myAvatar.group.rotation.y = me.yaw;
+      const dist = 4.2;
+      camera.position.set(me.x + Math.sin(me.yaw) * dist, headY + 1.2 - Math.sin(me.pitch) * 1.5, me.z + Math.cos(me.yaw) * dist);
+      camera.lookAt(me.x, headY - 0.1, me.z);
+    } else {
+      camera.position.set(me.x, headY, me.z);
+      camera.rotation.set(me.pitch, me.yaw, 0);
+    }
 
     if (now - lastSend > 55) {
-      socket.emit('move', { x: me.x, y: me.y, z: me.z, yaw: me.yaw, pitch: me.pitch, running: running && dir.lengthSq() > 0 });
+      socket.emit('move', { x: me.x, y: me.y, z: me.z, yaw: me.yaw, pitch: me.pitch, running, climbing, equipped });
       lastSend = now;
     }
   }
 
-  // Smooth remote players
+  // First-person hand animation
+  const bobSpeed = climbing ? 11 : running ? 13 : moving ? 8.5 : 1.6;
+  const bobAmp = climbing ? 0.06 : moving ? (running ? 0.045 : 0.025) : 0.008;
+  leftArm.position.y = -0.30 + Math.sin(t * bobSpeed) * bobAmp;
+  rightArm.position.y = -0.30 + Math.sin(t * bobSpeed + Math.PI) * bobAmp;
+  if (swingTimer > 0) { swingTimer -= dt; rightArm.rotation.x = -Math.sin((swingTimer / 0.25) * Math.PI) * 1.1; }
+  else { rightArm.rotation.x = climbing ? Math.sin(t * 10) * 0.45 : 0; }
+
+  // Remote players
   for (const r of remotePlayers.values()) {
     const p = r.group.position;
-    p.x += (r.targetX - p.x) * Math.min(1, dt * 12);
-    p.z += (r.targetZ - p.z) * Math.min(1, dt * 12);
-    const ty = height(p.x, p.z) + r.targetY;
-    p.y += (ty - p.y) * Math.min(1, dt * 14);
+    p.x += (r.targetX - p.x) * Math.min(1, dt * 12); p.z += (r.targetZ - p.z) * Math.min(1, dt * 12);
+    p.y += ((height(p.x, p.z) + r.targetY) - p.y) * Math.min(1, dt * 14);
     r.group.rotation.y = r.targetYaw;
-    const moving = Math.hypot(r.targetX - p.x, r.targetZ - p.z) > 0.03;
-    r.walk += dt * (moving ? (r.running ? 14 : 9) : 2);
-    const swing = moving ? Math.sin(r.walk) * (r.running ? 0.85 : 0.6) : 0;
+    const isMoving = Math.hypot(r.targetX - p.x, r.targetZ - p.z) > 0.03;
+    r.walk += dt * (r.climbing ? 12 : isMoving ? (r.running ? 14 : 9) : 2);
+    const swing = (isMoving || r.climbing) ? Math.sin(r.walk) * (r.running ? 0.85 : 0.6) : 0;
     r.legs.forEach((l, i) => l.rotation.x = i === 0 ? swing : -swing);
-    r.arms.forEach((a, i) => a.rotation.x = i === 0 ? -swing * 0.5 : swing * 0.5);
+    r.arms.forEach((a, i) => a.rotation.x = r.climbing ? -Math.abs(swing) - 0.8 : (i === 0 ? -swing * 0.5 : swing * 0.5));
   }
 
-  // Smooth synchronized animals
+  for (const b of buildings.values()) {
+    if (b.doorPivot) b.doorPivot.rotation.y += ((b.data.open ? Math.PI * 0.48 : 0) - b.doorPivot.rotation.y) * Math.min(1, dt * 10);
+  }
   for (const a of animals.values()) {
-    const g = a.group;
-    g.position.x += (a.targetX - g.position.x) * Math.min(1, dt * 7);
-    g.position.z += (a.targetZ - g.position.z) * Math.min(1, dt * 7);
-    g.rotation.y = a.targetYaw;
-    const speedFactor = a.state === 'run' ? 12 : a.state === 'walk' ? 6 : 1;
-    a.phase += dt * speedFactor;
-    const hop = a.state === 'idle' ? 0 : Math.abs(Math.sin(a.phase)) * (a.kind === 'rabbit' ? 0.16 : 0.06);
-    g.position.y = height(g.position.x, g.position.z) + hop;
+    const g = a.group; g.position.x += (a.targetX - g.position.x) * Math.min(1, dt * 7); g.position.z += (a.targetZ - g.position.z) * Math.min(1, dt * 7);
+    g.rotation.y = a.targetYaw; a.phase += dt * (a.state === 'run' ? 12 : a.state === 'walk' ? 6 : 1);
+    g.position.y = height(g.position.x, g.position.z) + (a.state === 'idle' ? 0 : Math.abs(Math.sin(a.phase)) * (a.kind === 'rabbit' ? 0.16 : 0.06));
     const swing = a.state === 'idle' ? 0 : Math.sin(a.phase * 1.3) * (a.state === 'run' ? 0.6 : 0.35);
     a.legs.forEach((l, i) => l.rotation.x = i % 2 ? swing : -swing);
   }
-
-  // Wind-swaying grass
+  for (const z of zombies.values()) {
+    const g = z.group; g.position.x += (z.targetX - g.position.x) * Math.min(1, dt * 8); g.position.z += (z.targetZ - g.position.z) * Math.min(1, dt * 8);
+    g.rotation.y = z.targetYaw; z.phase += dt * (z.state === 'chase' ? 10 : 5);
+    g.position.y = height(g.position.x, g.position.z);
+    const swing = Math.sin(z.phase) * 0.55; z.legs.forEach((l, i) => l.rotation.x = i === 0 ? swing : -swing);
+  }
   for (const g of grass) g.g.rotation.z = Math.sin(t * 1.7 + g.phase) * 0.13;
-
-  // Campfire flicker
-  for (const c of campfires) {
-    c.fire.scale.y = 0.85 + Math.sin(t * 14 + c.phase) * 0.2;
-    c.glow.intensity = 2.0 + Math.sin(t * 11 + c.phase) * 0.5;
-  }
-
-  // Hit shakes
-  for (let i = shakes.length - 1; i >= 0; i--) {
-    const s = shakes[i];
-    s.t -= dt;
-    s.group.rotation.z = s.t > 0 ? Math.sin(t * 60) * 0.12 : 0;
-    if (s.t <= 0) shakes.splice(i, 1);
-  }
-
-  // Falling trees / harvested nodes
+  for (const c of campfires) { c.fire.scale.y = 0.85 + Math.sin(t * 14 + c.phase) * 0.2; c.glow.intensity = 2.2 + Math.sin(t * 11 + c.phase) * 0.5; }
+  for (let i = shakes.length - 1; i >= 0; i--) { const s = shakes[i]; s.t -= dt; s.group.rotation.z = s.t > 0 ? Math.sin(t * 60) * 0.12 : 0; if (s.t <= 0) shakes.splice(i, 1); }
   for (let i = falling.length - 1; i >= 0; i--) {
-    const f = falling[i];
-    f.t += dt;
-    const q = Math.min(1, f.t / f.duration);
-    f.group.rotation.z = f.kind === 'tree' ? q * 1.4 : 0;
-    f.group.position.y -= dt * 2.5;
-    f.group.scale.setScalar(1 - q * 0.7);
+    const f = falling[i]; f.t += dt; const q = Math.min(1, f.t / f.duration);
+    f.group.rotation.z = f.kind === 'tree' ? q * 1.4 : 0; f.group.position.y -= dt * 2.5; f.group.scale.setScalar(1 - q * 0.7);
     if (q >= 1) { scene.remove(f.group); falling.splice(i, 1); }
   }
-
-  // Falling leaf particles
   for (let i = leafParticles.length - 1; i >= 0; i--) {
-    const lp = leafParticles[i];
-    lp.life -= dt;
-    lp.mesh.position.x += lp.vx * dt;
-    lp.mesh.position.y += lp.vy * dt;
-    lp.mesh.position.z += lp.vz * dt;
-    lp.vy -= 3.2 * dt;
-    lp.mesh.rotation.x += dt * 3;
-    lp.mesh.rotation.z += dt * 2;
+    const lp = leafParticles[i]; lp.life -= dt;
+    lp.mesh.position.x += lp.vx * dt; lp.mesh.position.y += lp.vy * dt; lp.mesh.position.z += lp.vz * dt;
+    lp.vy -= 3.2 * dt; lp.mesh.rotation.x += dt * 3; lp.mesh.rotation.z += dt * 2;
     if (lp.life <= 0) { scene.remove(lp.mesh); leafParticles.splice(i, 1); }
   }
 
-  // Day/night cycle
-  const daylight = 0.55 + 0.45 * Math.sin(t * 0.02);
-  sun.intensity = 0.6 + daylight * 1.8;
-  hemi.intensity = 0.6 + daylight * 1.3;
-  sun.position.set(Math.cos(t * 0.02) * 60, 25 + daylight * 55, -35);
-  scene.background.setRGB(0.18 + 0.42 * daylight, 0.24 + 0.55 * daylight, 0.34 + 0.57 * daylight);
+  // Smooth server-synchronized Day/Night sky, moon & stars
+  const targetDaylight = timeState.phase === 'NIGHT' ? 0.10 : 1.0;
+  animate.dl = animate.dl === undefined ? targetDaylight : animate.dl + (targetDaylight - animate.dl) * Math.min(1, dt * 1.8);
+  const dl = animate.dl;
+  sun.intensity = 0.25 + dl * 2.0; hemi.intensity = 0.35 + dl * 1.45;
+  scene.background.setRGB(0.05 + 0.55 * dl, 0.08 + 0.70 * dl, 0.16 + 0.75 * dl);
   scene.fog.color.copy(scene.background);
+  moon.visible = dl < 0.45;
+  stars.material.opacity = THREE.MathUtils.clamp((0.55 - dl) * 2.2, 0, 1);
 
   renderer.render(scene, camera);
 }
 animate();
 
 window.addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
 </script>
