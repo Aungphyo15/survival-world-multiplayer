@@ -140,7 +140,6 @@ function findSafePosition(startX, startZ, curY = 0) {
   const sz = Math.max(-118, Math.min(118, Number(startZ) || 0));
   if (!isBlockedForPlayer(sx, sz, curY)) return { x: sx, z: sz };
 
-  // Search outward in concentric rings for the nearest safe position
   for (let r = 1.0; r <= 28; r += 0.8) {
     const steps = Math.max(12, Math.round(r * 6));
     for (let i = 0; i < steps; i++) {
@@ -153,7 +152,6 @@ function findSafePosition(startX, startZ, curY = 0) {
     }
   }
 
-  // Fallback: clear spot near camp origin
   for (let r = 0; r <= 20; r += 1.0) {
     for (let i = 0; i < 16; i++) {
       const a = (i / 16) * Math.PI * 2;
@@ -471,7 +469,6 @@ io.on("connection", socket => {
     socket.broadcast.emit("playerMoved", publicPlayer(p));
   });
 
-  // Stuck-player rescue handler
   socket.on("rescue", () => {
     const p = players.get(socket.id);
     if (!p) return;
@@ -572,7 +569,6 @@ io.on("connection", socket => {
     scheduleSave();
     io.emit("structureBuilt", { structure, resources: { ...resources } });
 
-    // If any player ends up inside the newly built structure, rescue them immediately
     for (const pl of players.values()) {
       if (isBlockedForPlayer(pl.x, pl.z, pl.y)) {
         const safe = findSafePosition(pl.x, pl.z, pl.y);
