@@ -91,6 +91,82 @@ for (let i = 0; i < 165; i++) {
   nodes.push({ id: `node-${i}`, kind, x, z, hp, maxHp: hp, active: true, respawnAt: 0 });
 }
 
+// --- Safe Player Spawn & Collision Detection ---
+const PLAYER_RADIUS = 0.52;
+
+function toLocal(wx, wz, b) {
+  const dx = wx - b.x, dz = wz - b.z;
+  const c = Math.cos(-(b.yaw || 0)), s = Math.sin(-(b.yaw || 0));
+  return { x: dx * c - dz * s, z: dx * s + dz * c };
+}
+
+function isBlockedForPlayer(x, z, curY = 0) {
+  if (Math.abs(x) > 120 || Math.abs(z) > 120) return true;
+  for (const n of nodes) {
+    if (!n.active) continue;
+    const dx = x - n.x, dz = z - n.z;
+    const r = n.kind === "tree" ? 0.95 : n.kind === "rock" ? 1.1 : n.kind === "berry" ? 0.65 : 0.3;
+    if (dx * dx + dz * dz < (PLAYER_RADIUS + r) * (PLAYER_RADIUS + r)) return true;
+  }
+  for (const b of structures) {
+    const l = toLocal(x, z, b);
+    if ((b.kind === "wall" || b.kind === "window") && curY < 2.4) {
+      if (Math.abs(l.x) < 1.8 + PLAYER_RADIUS && Math.abs(l.z) < 0.25 + PLAYER_RADIUS) return true;
+    } else if (b.kind === "doorframe" && curY < 2.4) {
+      if (Math.abs(l.z) < 0.25 + PLAYER_RADIUS && Math.abs(l.x) > 0.78 && Math.abs(l.x) < 1.85 + PLAYER_RADIUS) return true;
+    } else if (b.kind === "door" && !b.open && curY < 2.2) {
+      if (Math.abs(l.x) < 0.95 + PLAYER_RADIUS && Math.abs(l.z) < 0.2 + PLAYER_RADIUS) return true;
+    } else if (b.kind === "chest" && curY < 0.9) {
+      if (Math.abs(l.x) < 0.65 + PLAYER_RADIUS && Math.abs(l.z) < 0.5 + PLAYER_RADIUS) return true;
+    } else if (b.kind === "shelter" && curY < 2.0) {
+      for (const px of [-1.5, 1.5]) {
+        for (const pz of [-0.9, 0.9]) {
+          if (Math.hypot(l.x - px, l.z - pz) < 0.25 + PLAYER_RADIUS) return true;
+        }
+      }
+    } else if (b.kind === "watchtower" && curY < 4.2) {
+      for (const px of [-1.2, 1.2]) {
+        for (const pz of [-1.2, 1.2]) {
+          if (Math.hypot(l.x - px, l.z - pz) < 0.25 + PLAYER_RADIUS) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function findSafePosition(startX, startZ, curY = 0) {
+  const sx = Math.max(-118, Math.min(118, Number(startX) || 0));
+  const sz = Math.max(-118, Math.min(118, Number(startZ) || 0));
+  if (!isBlockedForPlayer(sx, sz, curY)) return { x: sx, z: sz };
+
+  // Search outward in concentric rings for the nearest safe position
+  for (let r = 1.0; r <= 28; r += 0.8) {
+    const steps = Math.max(12, Math.round(r * 6));
+    for (let i = 0; i < steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      const nx = sx + Math.cos(a) * r;
+      const nz = sz + Math.sin(a) * r;
+      if (!isBlockedForPlayer(nx, nz, 0)) {
+        return { x: Number(nx.toFixed(2)), z: Number(nz.toFixed(2)) };
+      }
+    }
+  }
+
+  // Fallback: clear spot near camp origin
+  for (let r = 0; r <= 20; r += 1.0) {
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const nx = Math.cos(a) * r;
+      const nz = Math.sin(a) * r;
+      if (!isBlockedForPlayer(nx, nz, 0)) {
+        return { x: Number(nx.toFixed(2)), z: Number(nz.toFixed(2)) };
+      }
+    }
+  }
+  return { x: 0, z: 0 };
+}
+
 // Authoritative shared wildlife simulation
 const ANIMAL_KINDS = ["deer", "rabbit", "boar", "fox"];
 const animals = [];
@@ -243,7 +319,7 @@ setInterval(() => {
     for (const z of zombies) {
       let target = null, bestDist = 28;
       for (const p of playerList) {
-        if (p.y > 1.8) continue; // Safe on shelter roof or watchtower
+        if (p.y > 1.8) continue;
         const d = Math.hypot(z.x - p.x, z.z - p.z);
         if (d < bestDist) { bestDist = d; target = p; }
       }
@@ -261,7 +337,8 @@ setInterval(() => {
           io.to(target.id).emit("notice", "A zombie hit you! -12 Health");
           if (target.health <= 0) {
             target.health = 100; target.hunger = 100;
-            target.x = (Math.random() - 0.5) * 6; target.z = (Math.random() - 0.5) * 6; target.y = 0;
+            const safe = findSafePosition((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6, 0);
+            target.x = safe.x; target.z = safe.z; target.y = 0;
             io.to(target.id).emit("respawned", { x: target.x, y: 0, z: target.z, health: 100, hunger: 100 });
             io.emit("notice", `${target.name} respawned at camp.`);
           }
@@ -349,10 +426,14 @@ io.on("connection", socket => {
     const colors = [0x4d91d1, 0xd17a4d, 0x8b65c9, 0x4eaa78, 0xc5a13b, 0xc45d82];
     const saved = sessions.get(token);
 
+    const rawX = saved ? saved.x : (Math.random() - 0.5) * 8;
+    const rawZ = saved ? saved.z : (Math.random() - 0.5) * 8;
+    const safe = findSafePosition(rawX, rawZ, 0);
+    const wasRelocated = Math.hypot(safe.x - rawX, safe.z - rawZ) > 0.2;
+
     const p = {
       id: socket.id, token, name,
-      x: saved ? saved.x : (Math.random() - 0.5) * 8,
-      y: 0, z: saved ? saved.z : (Math.random() - 0.5) * 8,
+      x: safe.x, y: 0, z: safe.z,
       yaw: saved ? saved.yaw : 0, pitch: 0,
       color: saved ? saved.color : colors[Math.floor(Math.random() * colors.length)],
       health: saved ? saved.health : 100,
@@ -366,7 +447,8 @@ io.on("connection", socket => {
     socket.emit("welcome", {
       id: socket.id, token,
       me: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, health: Math.round(p.health), hunger: Math.round(p.hunger), tools: p.tools, equipped: p.equipped },
-      state: snapshot()
+      state: snapshot(),
+      relocated: wasRelocated
     });
     socket.broadcast.emit("playerJoined", publicPlayer(p));
     io.emit("playerCount", players.size);
@@ -387,6 +469,17 @@ io.on("connection", socket => {
     p.climbing = !!data.climbing;
     if (typeof data.equipped === "string") p.equipped = data.equipped;
     socket.broadcast.emit("playerMoved", publicPlayer(p));
+  });
+
+  // Stuck-player rescue handler
+  socket.on("rescue", () => {
+    const p = players.get(socket.id);
+    if (!p) return;
+    const safe = findSafePosition(p.x, p.z, 0);
+    p.x = safe.x; p.z = safe.z; p.y = 0;
+    socket.emit("rescued", { x: p.x, y: 0, z: p.z });
+    socket.broadcast.emit("playerMoved", publicPlayer(p));
+    sendNotice(socket, "Moved to nearest safe spot!");
   });
 
   socket.on("gather", id => {
@@ -478,20 +571,39 @@ io.on("connection", socket => {
     structures.push(structure);
     scheduleSave();
     io.emit("structureBuilt", { structure, resources: { ...resources } });
+
+    // If any player ends up inside the newly built structure, rescue them immediately
+    for (const pl of players.values()) {
+      if (isBlockedForPlayer(pl.x, pl.z, pl.y)) {
+        const safe = findSafePosition(pl.x, pl.z, pl.y);
+        pl.x = safe.x; pl.z = safe.z;
+        io.to(pl.id).emit("rescued", { x: pl.x, y: pl.y, z: pl.z });
+        io.emit("playerMoved", publicPlayer(pl));
+      }
+    }
   });
 
   socket.on("chat", message => {
     const p = players.get(socket.id);
     const text = safeText(message, 180);
     if (!p || !text) return;
+    if (text.toLowerCase() === "/unstuck") {
+      const safe = findSafePosition(p.x, p.z, 0);
+      p.x = safe.x; p.z = safe.z; p.y = 0;
+      socket.emit("rescued", { x: p.x, y: 0, z: p.z });
+      socket.broadcast.emit("playerMoved", publicPlayer(p));
+      sendNotice(socket, "Moved to nearest safe spot!");
+      return;
+    }
     io.emit("chat", { name: p.name, text });
   });
 
   socket.on("disconnect", () => {
     const p = players.get(socket.id);
     if (!p) return;
+    const safe = findSafePosition(p.x, p.z, 0);
     sessions.set(p.token, {
-      x: p.x, z: p.z, yaw: p.yaw, color: p.color,
+      x: safe.x, z: safe.z, yaw: p.yaw, color: p.color,
       health: p.health, hunger: p.hunger, tools: p.tools, equipped: p.equipped
     });
     players.delete(socket.id);
