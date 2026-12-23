@@ -22,7 +22,7 @@ button:disabled{opacity:.4}
 #hpbar{background:#e04f4f;width:100%}
 #hungerbar{background:#e09a3c;width:100%}
 #staminabar{background:#4ec5f1;width:100%}
-#tools{position:absolute;right:12px;top:12px;display:flex;gap:6px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end;max-width:44vw}
+#tools{position:absolute;right:12px;top:12px;display:flex;gap:6px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end;max-width:48vw}
 #hotbar{position:absolute;bottom:48px;left:50%;transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto}
 #hotbar button{background:#101b20cc;border:2px solid #ffffff44;font-size:12px;padding:6px 10px}
 #hotbar button.active{border-color:#70d6ff;background:#245a39ee}
@@ -54,7 +54,7 @@ button:disabled{opacity:.4}
   <input id="name" maxlength="18" placeholder="Your player name" value="Survivor">
   <button id="join">JOIN WORLD</button>
   <p id="connection">Connecting to server…</p>
-  <small>PC: WASD · Shift run · E gather/door · B eat · V 1P/3P · 1/2/3 tool · C craft · T chat · Space jump</small>
+  <small>PC: WASD · Shift run · E gather/door · B eat · U unstuck · V 1P/3P · 1/2/3 tool · C craft · T chat · Space jump</small>
 </div>
 
 <div id="hud">
@@ -68,6 +68,7 @@ button:disabled{opacity:.4}
   </div>
   <div id="timebox">☀️ DAY · 45s</div>
   <div id="tools">
+    <button id="unstuckbtn" style="background:#b05a2b">🆘 Unstuck (U)</button>
     <button id="cambtn">👁️ 1P</button>
     <button id="eatbtn">🫐 Eat (B)</button>
     <button id="craftbtn">🔨 Craft (C)</button>
@@ -80,13 +81,13 @@ button:disabled{opacity:.4}
   </div>
   <div id="cross">+</div>
   <div id="notice"></div>
-  <div id="bottom">WASD move · Shift run · E gather/door · B eat · V 1P/3P · 1/2/3 tool · C craft · T chat · Space jump</div>
+  <div id="bottom">WASD move · Shift run · E gather/door · B eat · U unstuck · V 1P/3P · C craft · T chat · Space jump</div>
 </div>
 
 <div id="chat">
   <div id="chatlog"></div>
   <div id="chatrow">
-    <input id="chatinput" placeholder="Message everyone…" maxlength="180">
+    <input id="chatinput" placeholder="Message everyone… (/unstuck to escape)" maxlength="180">
     <button id="send">Send</button>
   </div>
 </div>
@@ -204,7 +205,6 @@ const ground = new THREE.Mesh(groundGeo, mat(0x527a3e));
 ground.receiveShadow = true;
 scene.add(ground);
 
-// Local player avatar (shown only in 3rd-person view)
 function makePlayer(p) {
   const g = new THREE.Group();
   const shirt = mat(p.color || 0x477cbd), skin = mat(0xc99a72), pants = mat(0x303b4b);
@@ -295,6 +295,7 @@ $('slot-none').onclick = () => equipTool('none');
 $('slot-axe').onclick = () => equipTool('axe');
 $('slot-pickaxe').onclick = () => equipTool('pickaxe');
 $('cambtn').onclick = toggleCamera;
+$('unstuckbtn').onclick = () => socket.emit('rescue');
 
 const resourceMeshes = new Map(), remotePlayers = new Map(), buildings = new Map();
 const animals = new Map(), zombies = new Map();
@@ -517,7 +518,9 @@ socket.on('welcome', d => {
   $('login').style.display = 'none'; $('hud').style.display = 'block'; $('chat').style.display = 'block';
   if (isTouch) $('mobile').style.display = 'block';
   $('status').textContent = 'Online';
+  if (d.relocated) notice('Moved to a safe spot outside a wall!');
 });
+socket.on('rescued', d => { me.x = d.x; me.y = d.y || 0; me.z = d.z; vertical = 0; });
 socket.on('playerJoined', p => { addRemote(p); notice(p.name + ' joined the world'); });
 socket.on('playerMoved', updateRemote);
 socket.on('playerLeft', p => { const r = remotePlayers.get(p.id); if (r) { scene.remove(r.group); remotePlayers.delete(p.id); } notice(p.name + ' left the world'); });
@@ -604,6 +607,7 @@ document.addEventListener('keydown', e => {
   if (e.code === 'KeyT' && joined) { e.preventDefault(); if (document.pointerLockElement) document.exitPointerLock(); $('chatinput').focus(); }
   if (e.code === 'KeyE') interact();
   if (e.code === 'KeyB' && joined) socket.emit('eatBerry');
+  if (e.code === 'KeyU' && joined) socket.emit('rescue');
   if (e.code === 'KeyV' && joined) toggleCamera();
   if (e.code === 'Digit1') equipTool('none');
   if (e.code === 'Digit2') equipTool('axe');
@@ -716,9 +720,17 @@ function blocked(x, z, curY) {
   }
   return false;
 }
+
+// Safely slide around obstacles AND allow moving out if already overlapping
 function tryMove(dx, dz) {
+  const currentlyBlocked = blocked(me.x, me.z, me.y);
   const nx = THREE.MathUtils.clamp(me.x + dx, -122, 122);
   const nz = THREE.MathUtils.clamp(me.z + dz, -122, 122);
+  if (currentlyBlocked) {
+    // Allow player to walk freely to escape an overlap
+    me.x = nx; me.z = nz;
+    return;
+  }
   if (!blocked(nx, me.z, me.y)) me.x = nx;
   if (!blocked(me.x, nz, me.y)) me.z = nz;
 }
