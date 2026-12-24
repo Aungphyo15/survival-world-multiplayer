@@ -14,7 +14,7 @@ button:disabled{opacity:.4}
 #login{position:fixed;inset:0;z-index:10;display:grid;place-content:center;text-align:center;background:linear-gradient(#102b32bb,#081a20ee);padding:20px}
 #login h1{font-size:clamp(28px,6vw,58px);margin:0 0 10px}
 #login input{padding:12px;border-radius:8px;border:1px solid #aaa;margin:12px 0;color:#222;touch-action:auto}
-#hud{position:fixed;inset:0;pointer-events:none;display:none}
+#hud{position:fixed;inset:0;pointer-events:none;display:none;z-index:4}
 #top{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));background:#101b20d9;padding:8px 11px;border-radius:9px;line-height:1.5;font-size:12px;min-width:165px}
 #timebox{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#101b20d9;padding:6px 14px;border-radius:20px;font-weight:bold;font-size:13px;letter-spacing:.5px;white-space:nowrap}
 .barwrap{background:#0008;border-radius:5px;height:8px;width:96px;overflow:hidden;display:inline-block;vertical-align:middle;margin-left:3px}
@@ -30,11 +30,11 @@ button:disabled{opacity:.4}
 #cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px;text-shadow:0 1px 4px black}
 #bottom{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);background:#111b;padding:5px 11px;border-radius:8px;font-size:11px;white-space:nowrap}
 #notice{position:absolute;top:22%;left:50%;transform:translateX(-50%);font-weight:bold;text-shadow:0 2px 5px black;text-align:center;font-size:15px;padding:0 12px}
-#chat{display:none;position:fixed;left:max(10px,env(safe-area-inset-left));bottom:50px;width:min(300px,84vw);z-index:4;pointer-events:auto}
+#chat{display:none;position:fixed;left:max(10px,env(safe-area-inset-left));bottom:50px;width:min(300px,84vw);z-index:5;pointer-events:auto}
 #chatlog{height:95px;overflow:auto;background:#101820aa;padding:6px;border-radius:7px;font-size:11px;text-shadow:0 1px 2px black}
 #chatrow{display:flex;gap:5px;margin-top:4px}
 #chatinput{min-width:0;flex:1;padding:6px;border:0;border-radius:6px;background:#fffffff0;color:#222;touch-action:auto}
-.modal{position:fixed;z-index:8;display:none;inset:0;background:#07151bdc;place-items:center;pointer-events:auto;padding:12px}
+.modal{position:fixed;z-index:12;display:none;inset:0;background:#07151bdc;place-items:center;pointer-events:auto;padding:12px}
 .modalbox{width:min(500px,95vw);max-height:88vh;overflow:auto;background:#e8d5ad;color:#392c1d;padding:16px;border:5px solid #947044;border-radius:12px}
 .modalbox h2{text-align:center;margin:0 0 8px}
 #recipes,#invgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -43,13 +43,13 @@ button:disabled{opacity:.4}
 .recipe button,.invcard button{width:100%}
 
 /* Full Mobile Controls */
-#mobile{display:none;position:fixed;inset:0;pointer-events:none;z-index:5}
+#mobile{display:none;position:fixed;inset:0;pointer-events:none;z-index:7}
 #joy{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:max(18px,env(safe-area-inset-left));width:118px;height:118px;border:2px solid #ffffff99;border-radius:50%;background:#ffffff22;pointer-events:auto;touch-action:none}
 #knob{position:absolute;left:36px;top:36px;width:44px;height:44px;border-radius:50%;background:#ffffffcc;pointer-events:none}
-#mobbtns{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,54px);gap:8px;pointer-events:auto}
-#mobbtns button{width:54px;height:54px;border-radius:50%;padding:0;font-size:18px;line-height:1;touch-action:none;background:#1d472de0;border:2px solid #ffffff77;display:grid;place-content:center}
-#mobbtns button span{font-size:9px;display:block;margin-top:2px;font-weight:bold}
-#mobbtns button.active{background:#2d7cb8ee;border-color:#8be4ff}
+#mobbtns{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,56px);gap:8px;pointer-events:auto;z-index:8}
+#mobbtns button{width:56px;height:56px;border-radius:50%;padding:0;font-size:18px;line-height:1;touch-action:none;background:#1d472de0;border:2px solid #ffffff77;display:grid;place-content:center}
+#mobbtns button span{font-size:9px;display:block;margin-top:2px;font-weight:bold;pointer-events:none}
+#mobbtns button.active,#mobbtns button.pressed{background:#2d7cb8ee;border-color:#8be4ff;transform:scale(0.95)}
 
 /* Portrait Orientation Message */
 #rotate{display:none;position:fixed;inset:0;z-index:20;background:#0b1a20f2;place-items:center;text-align:center;padding:24px}
@@ -144,15 +144,15 @@ button:disabled{opacity:.4}
 <div id="mobile">
   <div id="joy"><div id="knob"></div></div>
   <div id="mobbtns">
-    <button id="mrun">🏃<span>RUN</span></button>
-    <button id="mchop">🪓<span>MINE</span></button>
-    <button id="mjump">⬆️<span>JUMP</span></button>
-    <button id="mdoor">🚪<span>DOOR</span></button>
-    <button id="minteract">E<span>USE</span></button>
-    <button id="mcraft">🔨<span>BUILD</span></button>
-    <button id="meat">🫐<span>EAT</span></button>
-    <button id="minv">🎒<span>INV</span></button>
-    <button id="munstuck" style="background:#9c4c22e0">🆘<span>FIX</span></button>
+    <button id="mrun" type="button">🏃<span>RUN</span></button>
+    <button id="mchop" type="button">🪓<span>MINE</span></button>
+    <button id="mjump" type="button">⬆️<span>JUMP</span></button>
+    <button id="mdoor" type="button">🚪<span>DOOR</span></button>
+    <button id="minteract" type="button">E<span>USE</span></button>
+    <button id="mcraft" type="button">🔨<span>BUILD</span></button>
+    <button id="meat" type="button">🫐<span>EAT</span></button>
+    <button id="minv" type="button">🎒<span>INV</span></button>
+    <button id="munstuck" type="button" style="background:#9c4c22e0">🆘<span>FIX</span></button>
   </div>
 </div>
 
@@ -173,8 +173,41 @@ document.addEventListener('touchmove', e => {
   if (joined) e.preventDefault();
 }, { passive: false });
 
+// Reliable unified touch + pointer button binder (prevents duplicate taps & camera-look hijacking)
+function bindMobileAction(el, onPress, onRelease) {
+  let active = false;
+  let lastFire = 0;
+
+  const start = e => {
+    e.preventDefault();
+    e.stopPropagation();
+    const now = performance.now();
+    if (active || now - lastFire < 80) return;
+    active = true;
+    lastFire = now;
+    el.classList.add('pressed');
+    if (onPress) onPress(e);
+  };
+  const end = e => {
+    if (!active) return;
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    active = false;
+    el.classList.remove('pressed');
+    if (onRelease) onRelease(e);
+  };
+
+  el.addEventListener('pointerdown', start);
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+  el.addEventListener('pointerleave', end);
+  el.addEventListener('touchstart', start, { passive: false });
+  el.addEventListener('touchend', end, { passive: false });
+  el.addEventListener('touchcancel', end, { passive: false });
+}
+
 let myId = null, joined = false, craftOpen = false, invOpen = false, thirdPerson = false;
 let mobileRun = false;
+let mineHoldTimer = null;
 let myToken = localStorage.getItem('sw_token') || '';
 let myHealth = 100, myHunger = 100, myStamina = 100, myTools = { axe: false, pickaxe: false }, equipped = 'none';
 let sharedRes = { wood: 0, stone: 0, plants: 0, berries: 0 };
@@ -332,7 +365,7 @@ $('slot-axe').onclick = () => equipTool('axe');
 $('slot-pickaxe').onclick = () => equipTool('pickaxe');
 $('cambtn').onclick = toggleCamera;
 $('unstuckbtn').onclick = () => socket.emit('rescue');
-$('munstuck').addEventListener('pointerdown', e => { e.preventDefault(); socket.emit('rescue'); });
+bindMobileAction($('munstuck'), () => socket.emit('rescue'));
 
 const resourceMeshes = new Map(), remotePlayers = new Map(), buildings = new Map();
 const animals = new Map(), zombies = new Map();
@@ -514,7 +547,7 @@ socket.on('welcome', d => {
   if (d.me) { me.x = d.me.x; me.z = d.me.z; me.yaw = d.me.yaw || 0; applySurvival(d.me); }
   joined = true; applySnapshot(d.state);
   $('login').style.display = 'none'; $('hud').style.display = 'block';
-  if (isTouch) $('mobile').style.display = 'block';
+  if (isTouch || innerWidth <= 900) $('mobile').style.display = 'block';
   else $('chat').style.display = 'block';
   $('status').textContent = 'Online';
   if (d.relocated) notice('Moved to a safe spot outside a wall!');
@@ -605,12 +638,14 @@ function showInv() {
 }
 function closeInv() { $('inventory').style.display = 'none'; invOpen = false; }
 
-$('craftbtn').onclick = showCraft; $('mcraft').addEventListener('pointerdown', e => { e.preventDefault(); showCraft(); });
+$('craftbtn').onclick = showCraft;
 $('closecraft').onclick = closeCraft;
-$('minv').addEventListener('pointerdown', e => { e.preventDefault(); showInv(); });
 $('closeinv').onclick = closeInv;
 $('eatbtn').onclick = () => socket.emit('eatBerry');
-$('meat').addEventListener('pointerdown', e => { e.preventDefault(); socket.emit('eatBerry'); });
+
+bindMobileAction($('mcraft'), () => showCraft());
+bindMobileAction($('minv'), () => showInv());
+bindMobileAction($('meat'), () => socket.emit('eatBerry'));
 
 $('send').onclick = sendChat;
 $('chatinput').addEventListener('keydown', e => { if (e.key === 'Enter') { sendChat(); $('chatinput').blur(); } });
@@ -660,14 +695,30 @@ function interact() {
   if (!toggleNearestDoor()) chopNearestResource();
 }
 
-$('minteract').addEventListener('pointerdown', e => { e.preventDefault(); interact(); });
-$('mchop').addEventListener('pointerdown', e => { e.preventDefault(); chopNearestResource(); });
-$('mdoor').addEventListener('pointerdown', e => { e.preventDefault(); if (!toggleNearestDoor()) notice('Move closer to a wooden door.'); });
-$('mrun').addEventListener('pointerdown', e => {
-  e.preventDefault();
+// Fixed Mobile Action Buttons (tap + hold support for Mine)
+bindMobileAction($('minteract'), () => interact());
+bindMobileAction(
+  $('mchop'),
+  () => {
+    chopNearestResource();
+    clearInterval(mineHoldTimer);
+    mineHoldTimer = setInterval(() => {
+      if (joined && !craftOpen && !invOpen) chopNearestResource();
+    }, 350);
+  },
+  () => {
+    clearInterval(mineHoldTimer);
+    mineHoldTimer = null;
+  }
+);
+bindMobileAction($('mdoor'), () => {
+  if (!toggleNearestDoor()) notice('Move closer to a wooden door.');
+});
+bindMobileAction($('mrun'), () => {
   mobileRun = !mobileRun;
   $('mrun').classList.toggle('active', mobileRun);
 });
+bindMobileAction($('mjump'), () => { jump = true; }, () => { jump = false; });
 
 const joy = $('joy'), knob = $('knob'); let joyId = null;
 function joyMove(e) {
@@ -677,17 +728,16 @@ function joyMove(e) {
   joyX = dx * k / m; joyY = dy * k / m;
   knob.style.left = (36 + dx * k) + 'px'; knob.style.top = (36 + dy * k) + 'px';
 }
-joy.addEventListener('pointerdown', e => { e.preventDefault(); joyId = e.pointerId; joy.setPointerCapture(joyId); joyMove(e); });
+joy.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); joyId = e.pointerId; joy.setPointerCapture(joyId); joyMove(e); });
 joy.addEventListener('pointermove', e => { if (e.pointerId === joyId) joyMove(e); });
 function joyEnd() { joyId = null; joyX = joyY = 0; knob.style.left = '36px'; knob.style.top = '36px'; }
 joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd);
-$('mjump').addEventListener('pointerdown', e => { e.preventDefault(); jump = true; });
-$('mjump').addEventListener('pointerup', () => jump = false);
-$('mjump').addEventListener('pointercancel', () => jump = false);
 
+// Camera-look area ignores buttons, joystick, and modals
 let lookId = null, lastX = 0, lastY = 0;
 renderer.domElement.addEventListener('pointerdown', e => {
   if (!joined || !isTouch || craftOpen || invOpen || e.clientX < innerWidth * 0.35) return;
+  if (e.target !== renderer.domElement) return;
   lookId = e.pointerId; lastX = e.clientX; lastY = e.clientY;
 });
 renderer.domElement.addEventListener('pointermove', e => {
